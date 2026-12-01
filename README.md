@@ -213,7 +213,7 @@ uv pip install --python .venv\Scripts\python.exe pyinstaller
 
 ## Contributing & Feedback
 
-If you find SpeakSync useful, please consider starring the repository on GitHub so other screen reader and keyboard users can discover it. Bug reports, cloud client tooltip samples, and feature requests are always welcome in [GitHub Issues](https://github.com/Aarushb/speak-sync/issues), and pull requests are gladly accepted.
+If SpeakSync has been useful in your workflow, consider starring the repository on GitHub so other screen-reader and keyboard users can find it. If you're in a position to support ongoing development, [GitHub Sponsors](https://github.com/sponsors/Aarushb) helps fund the time and multi-OS/screen-reader testing needed to keep this tool maintained and free. Bug reports, cloud client tooltip samples, and feature requests are always welcome in [GitHub Issues](https://github.com/Aarushb/speak-sync/issues), and pull requests are gladly accepted.
 
 ---
 
