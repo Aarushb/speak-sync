@@ -215,6 +215,8 @@ uv pip install --python .venv\Scripts\python.exe pyinstaller
 
 If SpeakSync has been useful in your workflow, consider starring the repository on GitHub so other screen-reader and keyboard users can find it. If you're in a position to support ongoing development, [GitHub Sponsors](https://github.com/sponsors/Aarushb) helps fund the time and multi-OS/screen-reader testing needed to keep this tool maintained and free. Bug reports, cloud client tooltip samples, and feature requests are always welcome in [GitHub Issues](https://github.com/Aarushb/speak-sync/issues), and pull requests are gladly accepted.
 
+[![Sponsor on GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-5540d6?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Aarushb)
+
 ---
 
 ## License
