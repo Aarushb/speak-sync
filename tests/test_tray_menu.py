@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import wx
 from speak_sync.backends.base import StaticTrayBackend
+from speak_sync.backends.macos import MacOSTrayBackend, ScanResult, ScanStatus
 from speak_sync.config import AppConfig
 from speak_sync.core.monitor import TrayMonitorService
 from speak_sync.models import TrayIconItem, TrayLocation
@@ -74,3 +75,33 @@ def test_tray_icon_context_menu_and_actions(wx_app: wx.App) -> None:
     finally:
         tray.RemoveIcon()
         tray.Destroy()
+
+
+def _menu_labels(backend) -> list[str]:
+    cfg = AppConfig()
+    monitor = TrayMonitorService(backend, cfg)
+    monitor.poll()
+    tray = SpeakSyncTrayIcon(
+        config=cfg,
+        monitor=monitor,
+        on_speak_slot=lambda _s: None,
+        on_copy_slot=lambda _s: None,
+        on_speak_summary=lambda: None,
+        on_open_manage_dialog=lambda: None,
+        on_open_shortcuts_dialog=lambda: None,
+        on_config_mutated=lambda: None,
+        on_exit=lambda: None,
+    )
+    try:
+        menu = tray.build_context_menu()
+        return [item.GetItemLabelText() for item in menu.GetMenuItems() if not item.IsSeparator()]
+    finally:
+        tray.Destroy()
+
+
+def test_context_menu_offers_accessibility_grant_only_when_denied(wx_app: wx.App) -> None:
+    denied = MacOSTrayBackend(scanner=lambda: ScanResult(ScanStatus.DENIED, message="denied"))
+    granted = MacOSTrayBackend(scanner=lambda: ScanResult(ScanStatus.OK))
+    assert "Grant Accessibility Access..." in _menu_labels(denied)
+    assert "Grant Accessibility Access..." not in _menu_labels(granted)
+    assert "Grant Accessibility Access..." not in _menu_labels(StaticTrayBackend())

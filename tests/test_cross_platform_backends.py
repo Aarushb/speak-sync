@@ -13,9 +13,10 @@ from speak_sync.backends import (
 )
 from speak_sync.backends.linux import parse_sni_registered_items
 from speak_sync.backends.macos import (
-    DEFAULT_MACOS_TARGET_PROCESSES,
-    build_macos_menu_bar_script,
-    parse_macos_ax_menu_bar_lines,
+    MenuExtraEntry,
+    ScanResult,
+    ScanStatus,
+    entries_to_icons,
 )
 from speak_sync.models import TrayIconItem, TrayLocation
 
@@ -73,41 +74,43 @@ def test_parse_sni_registered_items_and_linux_backend(tmp_path: Path) -> None:
     assert icons[1].cleaned_tooltip == "Nextcloud - All files are in sync"
 
 
-def test_macos_backend_and_ax_line_parser() -> None:
-    sample_output = "\n".join(
-        [
-            "Dropbox|Dropbox|Dropbox 274.4.4841 - Up to date|missing value",
-            "Google Drive|Google Drive|Google Drive - Syncing 2 of 5|missing value",
-            "OneDrive|missing value|OneDrive - Personal - Up to date|",
-        ]
+UPLOADING_TEXT = (
+    "Dropbox 281.4.5455\nUploading 6 files (307.4 KB/sec, 4 mins). You have 8 unread notifications"
+)
+
+
+def test_macos_entries_to_icons_uses_tooltip_normalization() -> None:
+    entries = [
+        MenuExtraEntry("Dropbox", ["", "", UPLOADING_TEXT, ""]),
+        MenuExtraEntry("OneDrive", ["", "OneDrive - Personal - Up to date", "", ""]),
+        MenuExtraEntry("Clock", ["", "", "", ""]),
+        MenuExtraEntry("Dropbox", ["", "", UPLOADING_TEXT, ""]),
+    ]
+    icons = entries_to_icons(entries, strip_unread_notifications=True)
+    assert [i.process_name for i in icons] == ["Dropbox", "OneDrive", "Clock"]
+    assert icons[0].cleaned_tooltip == (
+        "Dropbox 281.4.5455 - Uploading 6 files (307.4 KB/sec, 4 mins)"
     )
-    parsed = parse_macos_ax_menu_bar_lines(sample_output)
-    assert len(parsed) == 3
-    assert "Dropbox 274.4.4841 - Up to date" in parsed[0].cleaned_tooltip
-    assert "Google Drive - Syncing 2 of 5" in parsed[1].cleaned_tooltip
-    assert "OneDrive - Personal - Up to date" in parsed[2].cleaned_tooltip
-
-    backend = MacOSTrayBackend(command_runner=lambda _cmd: sample_output)
-    assert len(backend.get_tray_icons()) == 3
+    assert icons[1].cleaned_tooltip == "OneDrive - Personal - Up to date"
+    assert icons[2].cleaned_tooltip == "Clock"
 
 
-def test_build_macos_menu_bar_script() -> None:
-    script = build_macos_menu_bar_script(["Dropbox", "Nextcloud", "CustomSyncApp"])
-    assert '"Dropbox"' in script
-    assert '"Nextcloud"' in script
-    assert '"CustomSyncApp"' in script
-    assert "SystemUIServer" in script
-    assert "background only is false" in script
-    # Verify no loop over every background process
-    assert "background only is true" not in script
+def test_macos_backend_reports_denied_scan_instead_of_silent_empty() -> None:
+    denied = ScanResult(ScanStatus.DENIED, message="Accessibility permission is not granted.")
+    backend = MacOSTrayBackend(scanner=lambda: denied)
+    assert backend.get_tray_icons() == []
+    assert backend.scan_problem == "Accessibility permission is not granted."
 
 
-def test_macos_candidate_processes_update() -> None:
-    backend = MacOSTrayBackend(candidate_processes=["Koofr"])
-    assert "Koofr" in backend.candidate_processes
-    assert "Dropbox" in backend.candidate_processes
+def test_macos_backend_empty_successful_scan_has_no_problem() -> None:
+    backend = MacOSTrayBackend(scanner=lambda: ScanResult(ScanStatus.OK, timed_out=["Hung App"]))
+    assert backend.get_tray_icons() == []
+    assert backend.scan_problem == ""
+    assert backend.last_scan.timed_out == ["Hung App"]
 
-    backend.update_candidate_processes(["MegaSync"])
-    assert "MegaSync" in backend.candidate_processes
-    assert "Dropbox" in backend.candidate_processes
 
+def test_macos_backend_returns_scanned_icons() -> None:
+    entries = [MenuExtraEntry("Dropbox", ["", "", "Dropbox\nUp to date", ""])]
+    backend = MacOSTrayBackend(scanner=lambda: ScanResult(ScanStatus.OK, entries=entries))
+    icons = backend.get_tray_icons()
+    assert [i.cleaned_tooltip for i in icons] == ["Dropbox - Up to date"]

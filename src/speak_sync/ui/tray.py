@@ -17,6 +17,8 @@ from speak_sync.macos_support import (
     describe_status_item_state,
     hide_host_window_from_users,
     label_status_item_for_voiceover,
+    open_accessibility_settings,
+    request_accessibility_permission,
 )
 from speak_sync.core.folders import open_sync_folder, resolve_sync_folder
 from speak_sync.core.monitor import TrayMonitorService
@@ -78,6 +80,7 @@ class SpeakSyncTrayIcon(wx.adv.TaskBarIcon):
         """Label the status item for VoiceOver and log its state so a tester log shows whether it exists."""
         labelled = label_status_item_for_voiceover("SpeakSync")
         hide_host_window_from_users()
+        logger.info("Accessibility permission granted=%s", request_accessibility_permission())
         logger.info("Status item labelled=%s state: %s", labelled, describe_status_item_state())
         logger.info("App windows and screens: %s", describe_all_windows_and_screens())
         wx.CallLater(4000, lambda: logger.info("Later state: %s", describe_all_windows_and_screens()))
@@ -126,6 +129,11 @@ class SpeakSyncTrayIcon(wx.adv.TaskBarIcon):
     def build_context_menu(self) -> wx.Menu:
         """Construct and return the context menu with live source submenus and quick toggles."""
         menu = wx.Menu()
+
+        if getattr(self.monitor.backend, "accessibility_denied", False):
+            access_item = menu.Append(wx.ID_ANY, "&Grant Accessibility Access...")
+            menu.Bind(wx.EVT_MENU, lambda _e: open_accessibility_settings(), access_item)
+            menu.AppendSeparator()
 
         # 0. Prominent Update Alert
         if self.latest_update_info is not None and self.latest_update_info.is_newer:

@@ -88,7 +88,8 @@ def run_cli_one_shot(
             icons = monitor.get_all_discovered_icons()
             print(f"Backend: {active_backend.platform_name}")
             if not icons:
-                print("No system tray icons discovered.")
+                problem = getattr(active_backend, "scan_problem", "")
+                print(problem or "No system tray icons discovered.")
                 return 0
             for idx, item in enumerate(icons, 1):
                 print(f"{idx}. [{item.location.display_label}] {item.cleaned_tooltip}")
