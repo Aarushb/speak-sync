@@ -163,7 +163,7 @@ flowchart LR
 
 - **Windows 10 & Windows 11 (21H2, 22H2, 23H2, 24H2+)**: Full background inspection of both the visible taskbar tray and the hidden overflow tray via `IUIAutomation` and `ToolbarWindow32` fallback, plus local DriveFS, OneDrive, and Dropbox folder/log enrichment.
 - **Linux**: Queries `org.kde.StatusNotifierWatcher` and `org.freedesktop.StatusNotifierWatcher` over session D-Bus (`gdbus` / `busctl`) to read `Title` and `ToolTip` properties from background `StatusNotifierItem` services, supplemented by the official `~/.dropbox/command_socket` IPC interface.
-- **macOS**: Queries background applications' `AXExtrasMenuBar` status items via System Events / JXA (`osascript`) and checks the local Dropbox socket when available.
+- **macOS**: Reads every running app's `AXExtrasMenuBar` status items through the Accessibility API (PyObjC) without opening any menu. This needs Accessibility permission for SpeakSync in System Settings > Privacy & Security.
 
 ---
 

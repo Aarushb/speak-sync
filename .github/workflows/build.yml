@@ -91,16 +91,19 @@ jobs:
 
       - name: Build macOS standalone application
         run: |
+          PRISM_CFFI=$(.venv/bin/python -c 'import prism, pathlib; print(pathlib.Path(prism.__file__).parent / "_native" / "_prism_cffi.abi3.so")')
           .venv/bin/pyinstaller \
             --name "SpeakSync" \
             --windowed \
             --noconfirm \
             --clean \
             --add-data "assets:assets" \
+            --collect-all "prism" \
+            --add-binary "$PRISM_CFFI:prism/_native" \
             --hidden-import "soundobj" \
-            --hidden-import "prism" \
-            --hidden-import "prismatoid" \
+            --hidden-import "_cffi_backend" \
             --hidden-import "AppKit" \
+            --hidden-import "ApplicationServices" \
             --hidden-import "pynput" \
             --hidden-import "pynput.keyboard._darwin" \
             --hidden-import "pynput.mouse._darwin" \

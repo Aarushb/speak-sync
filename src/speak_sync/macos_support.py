@@ -7,12 +7,16 @@ from __future__ import annotations
 
 import faulthandler
 import logging
+import subprocess
 import sys
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 STATUS_WINDOW_LEVEL = 25
+ACCESSIBILITY_SETTINGS_URL = (
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+)
 _log_stream = None
 
 
@@ -41,6 +45,24 @@ def setup_macos_file_logging() -> Path | None:
         return path
     except Exception:
         return None
+
+
+def request_accessibility_permission() -> bool:
+    """Return whether Accessibility access is granted, showing the system prompt if it is not."""
+    if sys.platform != "darwin":
+        return True
+    try:
+        from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
+
+        return bool(AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: True}))
+    except Exception as exc:
+        logger.warning("Could not check Accessibility permission: %s", exc)
+        return False
+
+
+def open_accessibility_settings() -> None:
+    """Open System Settings at the Accessibility privacy pane."""
+    subprocess.run(["open", ACCESSIBILITY_SETTINGS_URL], check=False)
 
 
 def _status_bar_windows() -> list:
