@@ -83,7 +83,7 @@ jobs:
 
       - name: Run test suite
         run: |
-          .venv/bin/pytest -q tests/test_models.py tests/test_classifier.py tests/test_folders.py tests/test_config.py tests/test_history.py tests/test_cross_platform_backends.py
+          .venv/bin/pytest -q tests/test_models.py tests/test_classifier.py tests/test_folders.py tests/test_config.py tests/test_history.py tests/test_cross_platform_backends.py tests/test_hotkey_service.py
 
       - name: Stamp build commit
         run: |
@@ -187,19 +187,25 @@ jobs:
 
       - name: Run cross-platform test suite
         run: |
-          .venv/bin/pytest -q tests/test_models.py tests/test_classifier.py tests/test_folders.py tests/test_config.py tests/test_history.py tests/test_cross_platform_backends.py
+          .venv/bin/pytest -q tests/test_models.py tests/test_classifier.py tests/test_folders.py tests/test_config.py tests/test_history.py tests/test_cross_platform_backends.py tests/test_hotkey_service.py
 
       - name: Build Linux standalone application
         run: |
+          PRISM_CFFI=$(.venv/bin/python -c 'import prism, pathlib; matches = list((pathlib.Path(prism.__file__).parent / "_native").glob("_prism_cffi*.so")); print(matches[0] if matches else "")')
+          EXTRA_ARGS=()
+          if [ -n "$PRISM_CFFI" ]; then
+            EXTRA_ARGS+=(--add-binary "$PRISM_CFFI:prism/_native")
+          fi
           .venv/bin/pyinstaller \
             --name "speaksync" \
             --onedir \
             --noconfirm \
             --clean \
             --add-data "assets:assets" \
+            --collect-all "prism" \
+            "${EXTRA_ARGS[@]}" \
             --hidden-import "soundobj" \
-            --hidden-import "prism" \
-            --hidden-import "prismatoid" \
+            --hidden-import "_cffi_backend" \
             --hidden-import "pynput" \
             --hidden-import "pynput.keyboard._xorg" \
             --hidden-import "pynput.mouse._xorg" \
