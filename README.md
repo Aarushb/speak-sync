@@ -183,10 +183,14 @@ You can edit every setting through the **Manage Sources & Settings** dialog (`Al
 
 Pre-compiled standalone binaries for each release are available on the [Releases page](https://github.com/Aarushb/speak-sync/releases):
 
-- **Windows Setup Installer (`SpeakSync-v0.1.0-windows-setup.exe`)**: Modern per-user installer that requires no administrator privileges and includes an option to automatically start SpeakSync when Windows starts.
-- **Windows Portable ZIP (`SpeakSync-v0.1.0-windows-portable.zip`)**: Fully self-contained portable folder containing `speaksync.exe`, bundled earcons, and documentation. Extract anywhere and launch immediately.
-- **macOS Bundle (`SpeakSync-v0.1.0-macos.zip`)**: Standalone `SpeakSync.app` for macOS 12+.
-- **Linux Tarball (`SpeakSync-v0.1.0-linux-x86_64.tar.gz`)**: Standalone binary package for modern Linux distributions.
+- **Windows Setup Installer (`SpeakSync-vX.Y.Z-windows-setup.exe`)**: Modern per-user installer that requires no administrator privileges and includes an option to automatically start SpeakSync when Windows starts.
+- **Windows Portable ZIP (`SpeakSync-vX.Y.Z-windows-portable.zip`)**: Fully self-contained portable folder containing `speaksync.exe`, bundled earcons, and `CHANGELOG.txt`. Extract anywhere and launch immediately.
+- **macOS Installer DMG & Portable ZIP (`SpeakSync-vX.Y.Z-macos-installer.dmg` / `-macos-portable.zip`)**: Standalone `SpeakSync.app` for macOS 12+.
+- **Linux DEB Installer & Portable Tarball (`SpeakSync-vX.Y.Z-linux-installer.deb` / `-linux-portable.tar.gz`)**: Standalone packages for modern Linux distributions.
+
+### Note for macOS Users (Ad-Hoc Signing & Accessibility Permissions)
+
+macOS builds are currently ad-hoc signed while we work toward obtaining an Apple Developer certificate. Because macOS ties Accessibility permissions to an app's code signature, updating SpeakSync to a new release causes macOS to treat the new version as a separate app and drop the previous Accessibility grant. After installing an update, open **System Settings > Privacy & Security > Accessibility**, remove the previous SpeakSync entry, and re-enable the updated app (or select **Grant Accessibility Access...** from the top of the SpeakSync status bar menu to jump straight to that pane). We apologize for the inconvenience and appreciate your patience while we work toward official Developer ID signing.
 
 ---
 
