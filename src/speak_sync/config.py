@@ -109,9 +109,7 @@ class AppConfig:
     # Speech preferences
     enable_speech: bool = True
     speak_startup_greeting: bool = True
-    startup_greeting_text: str = (
-        "SpeakSync, not by Valiant8086, is monitoring your cloud sync tray icons."
-    )
+    startup_greeting_text: str = "SpeakSync is monitoring your cloud sync tray icons."
     speak_on_start_sync: bool = True
     speak_on_finish_sync: bool = True
     speak_on_error_or_pause: bool = True
@@ -205,6 +203,8 @@ class AppConfig:
             "summary_hotkey": self.summary_hotkey,
             "manage_hotkey": self.manage_hotkey,
             "run_on_startup": self.run_on_startup,
+            "check_for_updates": self.check_for_updates,
+            "update_check_interval_hours": self.update_check_interval_hours,
             "ignored_keywords": list(self.ignored_keywords),
         }
 
@@ -216,23 +216,26 @@ class AppConfig:
         else:
             sources = default_source_rules()
 
-        poll_interval = float(data.get("poll_interval_seconds", 1.5))
+        poll_interval = float(data.get("poll_interval_seconds", 0.75))
         poll_interval = max(0.25, min(60.0, poll_interval))
 
         loop_interval = float(data.get("loop_interval_seconds", 2.6))
         loop_interval = max(0.5, min(60.0, loop_interval))
+
+        update_interval = float(data.get("update_check_interval_hours", 6.0))
+        update_interval = max(0.5, min(168.0, update_interval))
+
+        default_greeting = "SpeakSync is monitoring your cloud sync tray icons."
+        raw_greeting = str(data.get("startup_greeting_text", default_greeting))
+        if raw_greeting == "SpeakSync, not by Valiant8086, is monitoring your cloud sync tray icons.":
+            raw_greeting = default_greeting
 
         return cls(
             sources=sources,
             poll_interval_seconds=poll_interval,
             enable_speech=bool(data.get("enable_speech", True)),
             speak_startup_greeting=bool(data.get("speak_startup_greeting", True)),
-            startup_greeting_text=str(
-                data.get(
-                    "startup_greeting_text",
-                    "SpeakSync, not by Valiant8086, is monitoring your cloud sync tray icons.",
-                )
-            ),
+            startup_greeting_text=raw_greeting,
             speak_on_start_sync=bool(data.get("speak_on_start_sync", True)),
             speak_on_finish_sync=bool(data.get("speak_on_finish_sync", True)),
             speak_on_error_or_pause=bool(data.get("speak_on_error_or_pause", True)),
@@ -248,6 +251,8 @@ class AppConfig:
             summary_hotkey=str(data.get("summary_hotkey", "Alt+Shift+0")),
             manage_hotkey=str(data.get("manage_hotkey", "Alt+Shift+M")),
             run_on_startup=bool(data.get("run_on_startup", False)),
+            check_for_updates=bool(data.get("check_for_updates", True)),
+            update_check_interval_hours=update_interval,
             ignored_keywords=[str(k) for k in data.get("ignored_keywords", []) if str(k).strip()],
         )
 

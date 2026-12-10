@@ -59,9 +59,9 @@ def test_controller_end_to_end_transitions(wx_app: wx.App, tmp_path: Path) -> No
         register_hotkeys=False,
     )
     try:
-        # Initial poll should speak startup tribute greeting when enabled
+        # Initial poll should speak startup greeting when enabled
         assert recorder.outputs == [
-            "SpeakSync, not by Valiant8086, is monitoring your cloud sync tray icons."
+            "SpeakSync is monitoring your cloud sync tray icons."
         ]
         assert played_cues == []
 

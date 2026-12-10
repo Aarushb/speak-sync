@@ -176,7 +176,7 @@ class ManageSourcesDialog(wx.Dialog):
         )
         self.chk_speak_startup = wx.CheckBox(
             speech_parent,
-            label='Speak &tribute greeting on startup ("SpeakSync, not by Valiant8086...")',
+            label='Speak &startup greeting ("SpeakSync is monitoring your cloud sync tray icons.")',
         )
 
         self.chk_enable_speech.SetValue(self.working_config.enable_speech)
