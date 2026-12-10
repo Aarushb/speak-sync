@@ -5,6 +5,28 @@ To jump between versions using Find (Ctrl+F), search for:
   ## for minor versions (e.g. ## 0.2.0)
   ### for revision and patch updates (e.g. ### 0.1.2)
 
+## 0.2.0 (2026-12-10)
+- Native macOS menu bar reading:
+  SpeakSync on macOS now reads cloud sync status directly from the menu bar
+  without opening menus or stealing focus, and detects running sync clients
+  reliably in under a second.
+- macOS Accessibility permission guidance:
+  SpeakSync now asks for Accessibility permission on startup when needed. If
+  permission is missing or needs to be re-enabled after an update, a "Grant
+  Accessibility Access..." option appears at the top of the status bar menu to
+  open System Settings directly. (Note: because macOS builds are currently
+  ad-hoc signed, you will need to re-enable Accessibility access after
+  installing each update until official signing is in place.)
+- macOS keyboard shortcut reliability and crash fix:
+  Fixed a crash on macOS when pressing Caps Lock and switched global keyboard
+  shortcuts to native macOS hotkey handling that responds without lag.
+- Fixed silent speech and sound cues on macOS and Linux:
+  Packaged macOS and Linux builds now properly include speech and audio
+  components so screen reader announcements and sound cues work out of the box.
+- Settings persistence fixes:
+  Fixed saved default update speeds and automatic update check preferences so
+  your settings stay consistent across restarts.
+
 ### 0.1.2 (2026-11-26)
 - Automatic background update checks:
   SpeakSync now checks for new releases periodically in the background without
