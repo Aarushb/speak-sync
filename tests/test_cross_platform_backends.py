@@ -114,3 +114,73 @@ def test_macos_backend_returns_scanned_icons() -> None:
     backend = MacOSTrayBackend(scanner=lambda: ScanResult(ScanStatus.OK, entries=entries))
     icons = backend.get_tray_icons()
     assert [i.cleaned_tooltip for i in icons] == ["Dropbox - Up to date"]
+
+
+def test_macos_scan_skips_own_process(monkeypatch) -> None:
+    import os
+    import sys
+    import types
+
+    from speak_sync.backends.macos import scan_menu_bar_extras
+
+    queried_pids: list[int] = []
+
+    class FakeApp:
+        def __init__(self, pid: int, name: str, policy: int = 0) -> None:
+            self._pid = pid
+            self._name = name
+            self._policy = policy
+
+        def activationPolicy(self) -> int:
+            return self._policy
+
+        def processIdentifier(self) -> int:
+            return self._pid
+
+        def localizedName(self) -> str:
+            return self._name
+
+    class FakeWorkspace:
+        def runningApplications(self):
+            return [
+                FakeApp(os.getpid(), "SpeakSync", policy=1),
+                FakeApp(999999, "Dropbox", policy=1),
+                FakeApp(888888, "Daemon", policy=2),
+            ]
+
+    fake_appkit = types.ModuleType("AppKit")
+    fake_appkit.NSWorkspace = types.SimpleNamespace(sharedWorkspace=lambda: FakeWorkspace())
+
+    fake_as = types.ModuleType("ApplicationServices")
+    fake_as.kAXErrorSuccess = 0
+    fake_as.kAXErrorAPIDisabled = -25211
+    fake_as.kAXErrorCannotComplete = -25204
+    fake_as.AXIsProcessTrusted = lambda: True
+
+    def fake_create_app(pid: int):
+        queried_pids.append(pid)
+        return ("app", pid)
+
+    fake_as.AXUIElementCreateApplication = fake_create_app
+    fake_as.AXUIElementSetMessagingTimeout = lambda _el, _t: 0
+
+    def fake_copy_attr(el, attr, _unused):
+        if el == ("app", 999999) and attr == "AXExtrasMenuBar":
+            return (0, "bar")
+        if el == "bar" and attr == "AXChildren":
+            return (0, ["child"])
+        if el == "child" and attr == "AXHelp":
+            return (0, "Up to date.")
+        return (-1, None)
+
+    fake_as.AXUIElementCopyAttributeValue = fake_copy_attr
+
+    monkeypatch.setitem(sys.modules, "AppKit", fake_appkit)
+    monkeypatch.setitem(sys.modules, "ApplicationServices", fake_as)
+
+    result = scan_menu_bar_extras()
+    assert result.status is ScanStatus.OK
+    assert queried_pids == [999999]
+    assert len(result.entries) == 1
+    assert result.entries[0].process_name == "Dropbox"
+    assert "Up to date." in result.entries[0].texts

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
+import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
@@ -67,35 +69,49 @@ def scan_menu_bar_extras() -> ScanResult:
             "System Settings > Privacy & Security > Accessibility.",
         )
 
+    try:
+        import objc
+
+        pool = objc.autorelease_pool()
+    except ImportError:
+        pool = contextlib.nullcontext()
+
+    own_pid = os.getpid()
     result = ScanResult(ScanStatus.OK)
-    for app in AppKit.NSWorkspace.sharedWorkspace().runningApplications():
-        if app.activationPolicy() == ACTIVATION_POLICY_PROHIBITED:
-            continue
-        name = str(app.localizedName() or "")
-        element = AXUIElementCreateApplication(app.processIdentifier())
-        AXUIElementSetMessagingTimeout(element, AX_MESSAGING_TIMEOUT_SECONDS)
+    with pool:
+        for app in AppKit.NSWorkspace.sharedWorkspace().runningApplications():
+            if app.activationPolicy() == ACTIVATION_POLICY_PROHIBITED:
+                continue
+            pid = app.processIdentifier()
+            if pid == own_pid:
+                continue
+            name = str(app.localizedName() or "")
+            element = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(element, AX_MESSAGING_TIMEOUT_SECONDS)
 
-        err, bar = AXUIElementCopyAttributeValue(element, "AXExtrasMenuBar", None)
-        if err == kAXErrorAPIDisabled:
-            return ScanResult(ScanStatus.DENIED, message="Accessibility permission was revoked.")
-        if err == kAXErrorCannotComplete:
-            result.timed_out.append(name)
-            continue
-        if err != kAXErrorSuccess or bar is None:
-            continue
+            err, bar = AXUIElementCopyAttributeValue(element, "AXExtrasMenuBar", None)
+            if err == kAXErrorAPIDisabled:
+                return ScanResult(
+                    ScanStatus.DENIED, message="Accessibility permission was revoked."
+                )
+            if err == kAXErrorCannotComplete:
+                result.timed_out.append(name)
+                continue
+            if err != kAXErrorSuccess or bar is None:
+                continue
 
-        err, children = AXUIElementCopyAttributeValue(bar, "AXChildren", None)
-        if err == kAXErrorCannotComplete:
-            result.timed_out.append(name)
-            continue
-        if err != kAXErrorSuccess:
-            continue
-        for child in children or []:
-            texts = []
-            for attribute in ITEM_TEXT_ATTRIBUTES:
-                err, value = AXUIElementCopyAttributeValue(child, attribute, None)
-                texts.append(str(value) if err == kAXErrorSuccess and value is not None else "")
-            result.entries.append(MenuExtraEntry(name, texts))
+            err, children = AXUIElementCopyAttributeValue(bar, "AXChildren", None)
+            if err == kAXErrorCannotComplete:
+                result.timed_out.append(name)
+                continue
+            if err != kAXErrorSuccess:
+                continue
+            for child in children or []:
+                texts = []
+                for attribute in ITEM_TEXT_ATTRIBUTES:
+                    err, value = AXUIElementCopyAttributeValue(child, attribute, None)
+                    texts.append(str(value) if err == kAXErrorSuccess and value is not None else "")
+                result.entries.append(MenuExtraEntry(name, texts))
     return result
 
 
