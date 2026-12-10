@@ -1,4 +1,4 @@
-"""Global hotkey registration and slot query dispatcher (native RegisterHotKey + pynput)."""
+"""Global hotkey registration and slot query dispatcher (RegisterHotKey, Carbon, pynput)."""
 
 from __future__ import annotations
 
@@ -200,6 +200,7 @@ class GlobalHotkeyService:
 
         self._last_slot_press_time: dict[int, float] = {}
         self._pynput_listener: Any = None
+        self._carbon_hotkeys: Any = None
         self._wx_host_frame: Any = None
         self._registered_wx_ids: list[int] = []
         self._active_bindings: dict[str, str] = {}
@@ -310,7 +311,20 @@ class GlobalHotkeyService:
             except Exception as exc:
                 logger.debug("Native wx RegisterHotKey setup failed: %s", exc)
 
-        # 2. Register any remaining hotkeys with NormalizedGlobalHotKeys fallback
+        # 2. macOS: Carbon hotkeys on the main thread (a pynput listener thread crashes on Caps Lock)
+        if sys.platform == "darwin":
+            try:
+                from speak_sync.services.carbon_hotkeys import CarbonHotKeys
+
+                self._carbon_hotkeys = CarbonHotKeys()
+                for spec, callback in spec_map.items():
+                    if self._carbon_hotkeys.register(spec, callback):
+                        registered_any = True
+            except Exception as exc:
+                logger.warning("Failed to register Carbon hotkeys: %s", exc)
+            return registered_any
+
+        # 3. Register any remaining hotkeys with NormalizedGlobalHotKeys fallback
         if unregistered_specs and _PYNPUT_AVAILABLE and NormalizedGlobalHotKeys is not None:
             pynput_map: dict[str, Callable[[], None]] = {}
             for spec, callback in unregistered_specs.items():
@@ -331,6 +345,10 @@ class GlobalHotkeyService:
 
     def stop(self) -> None:
         """Unregister all active global hotkeys and clean up listeners."""
+        if self._carbon_hotkeys is not None:
+            self._carbon_hotkeys.unregister_all()
+            self._carbon_hotkeys = None
+
         if self._pynput_listener is not None:
             try:
                 self._pynput_listener.stop()

@@ -86,6 +86,19 @@ def test_hotkey_service_no_wx_frame_on_non_windows(monkeypatch: pytest.MonkeyPat
     import sys
 
     monkeypatch.setattr(sys, "platform", "darwin")
+    registered: list[str] = []
+
+    class FakeCarbonHotKeys:
+        def register(self, spec, _callback):
+            registered.append(spec)
+            return True
+
+        def unregister_all(self):
+            registered.clear()
+
+    monkeypatch.setattr(
+        "speak_sync.services.carbon_hotkeys.CarbonHotKeys", FakeCarbonHotKeys
+    )
 
     class DummyApp:
         @staticmethod
@@ -105,6 +118,19 @@ def test_hotkey_service_no_wx_frame_on_non_windows(monkeypatch: pytest.MonkeyPat
         on_manage_hotkey=lambda: None,
     )
     # On darwin, start should NOT attempt to create wx.Frame
-    svc.start(wx_module=DummyModule)
+    assert svc.start(wx_module=DummyModule)
     assert svc._wx_host_frame is None
+    assert "Alt+Shift+1" in registered and "Alt+Shift+M" in registered
+    svc.stop()
+    assert registered == []
 
+
+
+def test_carbon_hotkey_conversion() -> None:
+    from speak_sync.services.carbon_hotkeys import to_carbon_hotkey
+
+    assert to_carbon_hotkey("Alt+Shift+1") == (0x0800 | 0x0200, 18)
+    assert to_carbon_hotkey("Ctrl+Alt+Shift+M") == (0x1000 | 0x0800 | 0x0200, 46)
+    assert to_carbon_hotkey("Win+0") == (0x0100, 29)
+    assert to_carbon_hotkey("Alt+Shift+Q") == (0x0800 | 0x0200, 12)
+    assert to_carbon_hotkey("nonsense") is None

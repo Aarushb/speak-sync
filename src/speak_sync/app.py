@@ -59,8 +59,7 @@ class SpeakSyncController(wx.EvtHandler):
         super().__init__()
         self.config_path = config_path
         self.config = config or AppConfig.load(config_path)
-        candidate_procs = [r.display_name for r in self.config.sources]
-        self.backend = backend or create_tray_backend(candidate_processes=candidate_procs)
+        self.backend = backend or create_tray_backend()
         self.monitor = TrayMonitorService(self.backend, self.config)
         self.speech = speech_service or SpeechService(enabled=self.config.enable_speech)
         self.audio = audio_service or AudioCueService(self.config)
@@ -225,8 +224,6 @@ class SpeakSyncController(wx.EvtHandler):
         self.speech.enabled = self.config.enable_speech
         self.config.save(self.config_path)
         set_autostart_enabled(self.config.run_on_startup)
-        if hasattr(self.backend, "update_candidate_processes"):
-            self.backend.update_candidate_processes([r.display_name for r in self.config.sources])
 
         self._start_poll_timer()
         self.hotkeys.start(
