@@ -3,7 +3,7 @@
 
 #define MyAppName "SpeakSync"
 #define MyAppVersion "0.2.0"
-#define MyAppPublisher "Aarush Bhatnagar"
+#define MyAppPublisher "Aarush Bhat"
 #define MyAppURL "https://github.com/Aarushb/speak-sync"
 #define MyAppExeName "speaksync.exe"
 #define MyAppSourceDir "..\..\dist\speaksync"

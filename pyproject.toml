@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = { text = "MIT" }
 authors = [
-    { name = "Aarush Bhatnagar" }
+    { name = "Aarush Bhat" }
 ]
 keywords = [
     "accessibility",

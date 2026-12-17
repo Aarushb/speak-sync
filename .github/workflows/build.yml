@@ -227,7 +227,7 @@ jobs:
           Section: utils
           Priority: optional
           Architecture: amd64
-          Maintainer: Aarush Bhatnagar
+          Maintainer: Aarush Bhat
           Description: Accessible cloud sync tray monitor with Prism screen reader speech and audio cues.
           EOF
           dpkg-deb --build deb-pkg dist/SpeakSync-v0.2.0-linux-installer.deb
