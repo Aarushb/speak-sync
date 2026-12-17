@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Aarush Bhat
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Legacy Windows 10 / 11-21H2 ToolbarWindow32 cross-process memory reader fallback.
 
 On Windows 10 and Windows 11 21H2, NotifyIconOverflowWindow hosts a Win32 ToolbarWindow32
