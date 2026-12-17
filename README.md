@@ -1,6 +1,6 @@
 # SpeakSync
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MPL 2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 [![Platforms: Windows | macOS | Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-2ea44f.svg)](#cross-platform-support)
 [![Accessibility: Prism & Screen Readers](https://img.shields.io/badge/Accessibility-NVDA%20%7C%20JAWS%20%7C%20Narrator%20%7C%20VoiceOver%20%7C%20Orca-orange.svg)](#features)
@@ -225,5 +225,5 @@ If SpeakSync has been useful in your workflow, consider starring the repository 
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [Mozilla Public License 2.0](LICENSE). Versions published before the change to MPL-2.0 were released under the MIT License, and those copies stay under it.
 

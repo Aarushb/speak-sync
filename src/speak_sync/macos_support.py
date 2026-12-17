@@ -1,3 +1,9 @@
+# Copyright (c) 2026 Aarush Bhat
+# Copyright (c) 2026 Ivan Soto
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """macOS only helpers: VoiceOver labelling of the status item, a startup log file and state snapshots.
 
 Everything here is a no-op on other platforms and never raises, so callers can use it unconditionally.
