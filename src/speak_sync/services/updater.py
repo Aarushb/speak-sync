@@ -274,7 +274,9 @@ def apply_portable_update(
         current_pid = os.getpid()
         script_path = Path(tempfile.gettempdir()) / f"speaksync_update_{current_pid}.bat"
 
+        # chcp matches the UTF-8 script file; ping waits because timeout needs console input
         script_content = f"""@echo off
+chcp 65001 >nul
 setlocal
 set "PID={current_pid}"
 set "STAGING={source_dir.resolve()}"
@@ -285,7 +287,7 @@ set count=0
 :wait_loop
 tasklist /fi "PID eq %PID%" 2>nul | find "%PID%" >nul
 if not errorlevel 1 (
-    timeout /t 1 /nobreak >nul
+    ping -n 2 127.0.0.1 >nul
     set /a count+=1
     if %count% leq 30 goto wait_loop
 )
@@ -299,12 +301,11 @@ rmdir /s /q "{staging_dir.resolve()}" 2>nul
 """
         script_path.write_text(script_content, encoding="utf-8")
 
-        DETACHED_PROCESS = 0x00000008
         CREATE_NO_WINDOW = 0x08000000
 
         subprocess.Popen(
             ["cmd.exe", "/c", str(script_path)],
-            creationflags=DETACHED_PROCESS | CREATE_NO_WINDOW,
+            creationflags=CREATE_NO_WINDOW,
             close_fds=True,
         )
         return True
