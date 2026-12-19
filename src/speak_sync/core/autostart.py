@@ -15,6 +15,9 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
+STARTUP_APPROVED_KEY_PATH = (
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+)
 RUN_VALUE_NAME = "SpeakSync"
 
 
@@ -31,6 +34,40 @@ def get_launch_command() -> str:
     return f'"{exe}" -m speak_sync'
 
 
+def _is_disabled_in_task_manager() -> bool:
+    """Return True if the user turned SpeakSync off under Startup apps in Windows."""
+    import winreg
+
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            STARTUP_APPROVED_KEY_PATH,
+            0,
+            winreg.KEY_READ,
+        ) as key:
+            data, _ = winreg.QueryValueEx(key, RUN_VALUE_NAME)
+    except FileNotFoundError:
+        return False
+    # An odd first byte means disabled
+    return bool(data) and bool(data[0] & 1)
+
+
+def _clear_task_manager_override() -> None:
+    """Remove the Startup apps override so an enabled Run entry takes effect."""
+    import winreg
+
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            STARTUP_APPROVED_KEY_PATH,
+            0,
+            winreg.KEY_SET_VALUE,
+        ) as key:
+            winreg.DeleteValue(key, RUN_VALUE_NAME)
+    except FileNotFoundError:
+        pass
+
+
 def is_autostart_enabled() -> bool:
     """Return True if SpeakSync is currently registered to launch at user login."""
     if sys.platform == "win32":
@@ -44,7 +81,7 @@ def is_autostart_enabled() -> bool:
                 winreg.KEY_READ,
             ) as key:
                 val, _ = winreg.QueryValueEx(key, RUN_VALUE_NAME)
-                return bool(val)
+            return bool(val) and not _is_disabled_in_task_manager()
         except FileNotFoundError:
             return False
         except Exception as exc:
@@ -85,6 +122,8 @@ def set_autostart_enabled(enabled: bool) -> bool:
                         winreg.DeleteValue(key, RUN_VALUE_NAME)
                     except FileNotFoundError:
                         pass
+            if enabled:
+                _clear_task_manager_override()
             return True
         except Exception as exc:
             logger.warning("Failed to update Windows startup registry: %s", exc)

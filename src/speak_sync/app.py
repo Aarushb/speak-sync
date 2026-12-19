@@ -16,7 +16,7 @@ import wx
 from speak_sync import __version__
 from speak_sync.backends import TrayBackend, create_tray_backend
 from speak_sync.config import AppConfig
-from speak_sync.core.autostart import set_autostart_enabled
+from speak_sync.core.autostart import is_autostart_enabled, set_autostart_enabled
 from speak_sync.core.monitor import TrayMonitorService
 from speak_sync.services.audio import AudioCueService
 from speak_sync.services.hotkey import GlobalHotkeyService
@@ -246,6 +246,8 @@ class SpeakSyncController(wx.EvtHandler):
         self._manage_dialog_open = True
         if self._poll_timer is not None and self._poll_timer.IsRunning():
             self._poll_timer.Stop()
+        # The installer and Task Manager can change this outside the app
+        self.config.run_on_startup = is_autostart_enabled()
         try:
             dlg = ManageSourcesDialog(
                 None,
