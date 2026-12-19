@@ -132,3 +132,17 @@ def test_pinned_slot_reservation() -> None:
     assert monitor.format_slot_announcement(1) == "Dropbox: Up to date"
     assert monitor.format_slot_announcement(5) == "OneDrive: Personal - Up to date"
     assert monitor.format_slot_announcement(2) == "Slot 2: No source assigned"
+
+
+def test_on_demand_query_keeps_events_for_next_poll() -> None:
+    backend = StaticTrayBackend([_make_icon("Dropbox - Syncing"), _make_icon("OneDrive - Up to date")])
+    monitor = TrayMonitorService(backend, AppConfig())
+    monitor.poll()
+
+    # Dropbox finishes just before the user queries the OneDrive slot
+    backend.set_items([_make_icon("Dropbox - Up to date"), _make_icon("OneDrive - Up to date")])
+    assert monitor.format_slot_announcement(2, refresh=True) == "OneDrive: Up to date"
+
+    events = monitor.poll()
+    assert [(e.source_id, e.new_state) for e in events] == [("dropbox", SyncState.IDLE)]
+    assert monitor.poll() == []

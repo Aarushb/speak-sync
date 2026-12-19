@@ -452,13 +452,13 @@ class ManageSourcesDialog(wx.Dialog):
         return None
 
     def _on_add_from_tray(self, _event: wx.CommandEvent) -> None:
-        self.monitor.poll()
+        self.monitor.refresh()
         candidates = self.monitor.get_unmonitored_icons() or self.monitor.get_all_discovered_icons()
         dlg = DetectTrayIconsDialog(
             self,
             candidates,
             rescan_callback=lambda: (
-                self.monitor.poll(),
+                self.monitor.refresh(),
                 self.monitor.get_unmonitored_icons() or self.monitor.get_all_discovered_icons(),
             )[1],
         )

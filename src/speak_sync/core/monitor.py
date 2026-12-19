@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Sequence
 
@@ -152,6 +153,8 @@ class TrayMonitorService:
         self._unmonitored_icons: list[TrayIconItem] = []
         self._all_icons: list[TrayIconItem] = []
         self._has_polled_once: bool = False
+        self._poll_lock = threading.Lock()
+        self._pending_events: list[StateChangeEvent] = []
 
     @property
     def has_polled_once(self) -> bool:
@@ -191,7 +194,7 @@ class TrayMonitorService:
     def format_slot_announcement(self, slot_number: int, *, refresh: bool = False) -> str:
         """Return the speech announcement string for a specific 1-indexed slot."""
         if refresh or not self._has_polled_once:
-            self.poll()
+            self.refresh()
 
         status = self.get_slot_status(slot_number)
         if status is not None:
@@ -209,7 +212,7 @@ class TrayMonitorService:
     def format_summary_announcement(self, *, refresh: bool = False) -> str:
         """Return a combined speech summary for all active monitored sources."""
         if refresh or not self._has_polled_once:
-            self.poll()
+            self.refresh()
 
         if not self._active_slots:
             return "No monitored cloud sources found in the system tray."
@@ -264,6 +267,18 @@ class TrayMonitorService:
 
     def poll(self) -> list[StateChangeEvent]:
         """Query the tray backend, update slots, and return any state transition events."""
+        with self._poll_lock:
+            events = self._pending_events + self._scan()
+            self._pending_events = []
+            return events
+
+    def refresh(self) -> None:
+        """Update slots on demand, keeping any transition events for the next poll."""
+        with self._poll_lock:
+            self._pending_events.extend(self._scan())
+
+    def _scan(self) -> list[StateChangeEvent]:
+        """Read the tray once and diff it against the previous scan; the caller holds the poll lock."""
         icons = self.backend.get_tray_icons(
             strip_unread_notifications=self.config.strip_unread_notifications
         )
