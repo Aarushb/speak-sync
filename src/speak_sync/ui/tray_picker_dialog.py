@@ -189,11 +189,12 @@ class CustomSourceRuleDialog(wx.Dialog):
         pinned_slot = sel if (sel != wx.NOT_FOUND and sel >= 1) else None
         source_id = self._existing.id if self._existing else make_source_id(display)
         builtin = self._existing.builtin if self._existing else False
+        enabled = self._existing.enabled if self._existing else True
         return SourceRule(
             id=source_id,
             display_name=display,
             keywords=keywords,
-            enabled=True,
+            enabled=enabled,
             pinned_slot=pinned_slot,
             builtin=builtin,
         )
