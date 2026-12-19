@@ -225,12 +225,11 @@ def apply_installer_update(installer_path: Path) -> bool:
     try:
         # /SILENT runs the installer without prompting for wizard pages
         # /CLOSEAPPLICATIONS closes running instances
-        # /RESTARTAPPLICATIONS relaunches the application when installation finishes
+        # The installer's [Run] section relaunches the application afterwards
         args = [
             str(installer_path.resolve()),
             "/SILENT",
             "/CLOSEAPPLICATIONS",
-            "/RESTARTAPPLICATIONS",
         ]
         subprocess.Popen(args, close_fds=True)
         return True

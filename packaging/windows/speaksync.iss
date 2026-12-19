@@ -43,7 +43,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart"; Description: "&Start SpeakSync when Windows starts"; GroupDescription: "Windows Startup:"
+Name: "autostart"; Description: "&Start SpeakSync when Windows starts"; GroupDescription: "Windows Startup:"; Check: not IsUpgrade
 
 [Files]
 Source: "{#MyAppSourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -55,6 +55,17 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilen
 [Registry]
 ; Interoperable with SpeakSync's in-app autostart toggle:
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "SpeakSync"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue; Tasks: autostart
+; Also clean up on uninstall when autostart was enabled from within the app:
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "SpeakSync"; Flags: dontcreatekey uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+; In-app updates run silently, so restart the app without asking:
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait skipifnotsilent; Check: IsUpgrade
+
+[Code]
+// Upgrades must leave the user's current autostart setting alone
+function IsUpgrade: Boolean;
+begin
+  Result := WizardForm.PrevAppDir <> '';
+end;

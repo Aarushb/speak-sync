@@ -140,7 +140,7 @@ def test_apply_installer_update(tmp_path: Path) -> None:
         mock_popen.assert_called_once()
         args = mock_popen.call_args[0][0]
         assert "/SILENT" in args
-        assert "/RESTARTAPPLICATIONS" in args
+        assert "/CLOSEAPPLICATIONS" in args
 
 
 def test_apply_portable_update(tmp_path: Path) -> None:

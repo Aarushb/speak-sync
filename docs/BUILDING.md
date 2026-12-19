@@ -53,7 +53,7 @@ The script performs the following steps:
 
 ### Inno Setup Installer Features
 - **Per-User Deployment**: Installs to `{localappdata}\Programs\SpeakSync` without requiring administrator privileges or UAC elevation prompts.
-- **Autostart Integration**: Includes an option for `"Start SpeakSync when Windows starts"` (checked by default) that writes directly to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. This key is synchronized with the in-app autostart toggle in SpeakSync's system tray menu and settings dialog.
+- **Autostart Integration**: Includes an option for `"Start SpeakSync when Windows starts"` (checked by default, first install only) that writes directly to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. This key is synchronized with the in-app autostart toggle in SpeakSync's system tray menu and settings dialog.
 - **Clean Uninstallation**: Automatically removes startup registry keys, shortcuts, and app files on uninstall.
 
 ---
