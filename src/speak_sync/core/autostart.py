@@ -11,24 +11,68 @@ import logging
 import os
 import sys
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 logger = logging.getLogger(__name__)
 
 RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
+STARTUP_APPROVED_KEY_PATH = (
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+)
 RUN_VALUE_NAME = "SpeakSync"
 
 
-def get_launch_command() -> str:
-    """Build the command line used to launch SpeakSync at OS login."""
+def get_launch_args() -> list[str]:
+    """Return the executable and arguments used to launch SpeakSync at OS login."""
     if getattr(sys, "frozen", False):
-        return f'"{sys.executable}"'
+        return [sys.executable]
 
     exe = Path(sys.executable)
     if sys.platform == "win32" and exe.name.lower() == "python.exe":
         pythonw = exe.with_name("pythonw.exe")
         if pythonw.exists():
             exe = pythonw
-    return f'"{exe}" -m speak_sync'
+    return [str(exe), "-m", "speak_sync"]
+
+
+def get_launch_command() -> str:
+    """Build the command line used to launch SpeakSync at OS login."""
+    exe, *args = get_launch_args()
+    return " ".join([f'"{exe}"', *args])
+
+
+def _is_disabled_in_task_manager() -> bool:
+    """Return True if the user turned SpeakSync off under Startup apps in Windows."""
+    import winreg
+
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            STARTUP_APPROVED_KEY_PATH,
+            0,
+            winreg.KEY_READ,
+        ) as key:
+            data, _ = winreg.QueryValueEx(key, RUN_VALUE_NAME)
+    except FileNotFoundError:
+        return False
+    # An odd first byte means disabled
+    return bool(data) and bool(data[0] & 1)
+
+
+def _clear_task_manager_override() -> None:
+    """Remove the Startup apps override so an enabled Run entry takes effect."""
+    import winreg
+
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            STARTUP_APPROVED_KEY_PATH,
+            0,
+            winreg.KEY_SET_VALUE,
+        ) as key:
+            winreg.DeleteValue(key, RUN_VALUE_NAME)
+    except FileNotFoundError:
+        pass
 
 
 def is_autostart_enabled() -> bool:
@@ -44,7 +88,7 @@ def is_autostart_enabled() -> bool:
                 winreg.KEY_READ,
             ) as key:
                 val, _ = winreg.QueryValueEx(key, RUN_VALUE_NAME)
-                return bool(val)
+            return bool(val) and not _is_disabled_in_task_manager()
         except FileNotFoundError:
             return False
         except Exception as exc:
@@ -85,6 +129,8 @@ def set_autostart_enabled(enabled: bool) -> bool:
                         winreg.DeleteValue(key, RUN_VALUE_NAME)
                     except FileNotFoundError:
                         pass
+            if enabled:
+                _clear_task_manager_override()
             return True
         except Exception as exc:
             logger.warning("Failed to update Windows startup registry: %s", exc)
@@ -95,6 +141,9 @@ def set_autostart_enabled(enabled: bool) -> bool:
         try:
             if enabled:
                 plist.parent.mkdir(parents=True, exist_ok=True)
+                program_args = "\n".join(
+                    f"        <string>{escape(arg)}</string>" for arg in get_launch_args()
+                )
                 plist.write_text(
                     f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -104,9 +153,7 @@ def set_autostart_enabled(enabled: bool) -> bool:
     <string>com.aarushb.speak_sync</string>
     <key>ProgramArguments</key>
     <array>
-        <string>{sys.executable}</string>
-        <string>-m</string>
-        <string>speak_sync</string>
+{program_args}
     </array>
     <key>RunAtLoad</key>
     <true/>

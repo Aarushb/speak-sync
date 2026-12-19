@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import logging
 import sys
 import time
@@ -21,10 +22,21 @@ _SOUNDOBJ_MODULE: Any = None
 _SOUNDOBJ_INITIALIZED: bool = False
 
 
+def _has_output_device() -> bool:
+    """Return False if Windows has no audio output device, which crashes soundobj on import."""
+    if sys.platform != "win32":
+        return True
+    return ctypes.WinDLL("winmm").waveOutGetNumDevs() > 0
+
+
 def _get_soundobj() -> Any:
     global _SOUNDOBJ_MODULE, _SOUNDOBJ_INITIALIZED
     if _SOUNDOBJ_INITIALIZED:
         return _SOUNDOBJ_MODULE
+    if not _has_output_device():
+        # Not cached, so cues start working once a device is connected
+        logger.debug("No audio output device is available; skipping sound cue.")
+        return None
     _SOUNDOBJ_INITIALIZED = True
     try:
         import soundobj

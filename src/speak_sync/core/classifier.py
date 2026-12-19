@@ -71,10 +71,12 @@ _INDEXING_PHRASES: tuple[str, ...] = (
     "checking for changes",
     "scanning files",
     "scanning",
-    "loading...",
     "starting...",
     "updating...",
 )
+
+# Whole word only, so "Downloading..." and "Uploading..." are not seen as indexing
+_LOADING_RE = re.compile(r"\bloading\.\.\.")
 
 _SYNCING_PHRASES: tuple[str, ...] = (
     "syncing",
@@ -179,7 +181,7 @@ def classify_sync_state(tooltip_text: str) -> SyncState:
     if any(phrase in lower for phrase in _PAUSED_PHRASES):
         return SyncState.PAUSED
 
-    if any(phrase in lower for phrase in _INDEXING_PHRASES):
+    if any(phrase in lower for phrase in _INDEXING_PHRASES) or _LOADING_RE.search(lower):
         return SyncState.INDEXING
 
     if any(phrase in lower for phrase in _SYNCING_PHRASES):

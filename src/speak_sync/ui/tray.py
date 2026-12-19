@@ -25,6 +25,7 @@ from speak_sync.macos_support import (
     open_accessibility_settings,
     request_accessibility_permission,
 )
+from speak_sync.core.autostart import is_autostart_enabled
 from speak_sync.core.folders import open_sync_folder, resolve_sync_folder
 from speak_sync.core.monitor import TrayMonitorService
 from speak_sync.models import SourceRule, TrayIconItem
@@ -267,6 +268,8 @@ class SpeakSyncTrayIcon(wx.adv.TaskBarIcon):
         chk_loop.Check(self.config.enable_loop_sound)
         menu.Bind(wx.EVT_MENU, self._toggle_loop_sound, chk_loop)
 
+        # The installer and Task Manager can change this outside the app
+        self.config.run_on_startup = is_autostart_enabled()
         chk_startup = menu.AppendCheckItem(wx.ID_ANY, "&Run on System Startup")
         chk_startup.Check(self.config.run_on_startup)
         menu.Bind(wx.EVT_MENU, self._toggle_startup, chk_startup)

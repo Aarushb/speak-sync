@@ -7,17 +7,20 @@
 
 from __future__ import annotations
 
+import sys
+import threading
 from pathlib import Path
 import pytest
 import wx
 
-from speak_sync.__main__ import build_arg_parser, run_cli_one_shot
+from speak_sync.__main__ import build_arg_parser, main, run_cli_one_shot
 from speak_sync.app import SpeakSyncController
 from speak_sync.backends.base import StaticTrayBackend
 from speak_sync.config import AppConfig
 from speak_sync.models import TrayIconItem, TrayLocation
 from speak_sync.services.audio import AudioCueService
 from speak_sync.services.speech import SpeechService
+from speak_sync.services.updater import UpdateInfo
 
 
 class _RecorderBackend:
@@ -150,3 +153,66 @@ def test_cli_one_shot_commands(capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli_one_shot(args_status, backend=backend) == 0
     out_status = capsys.readouterr().out
     assert "2 active sources." in out_status
+
+
+def test_shutdown_exits_main_loop_while_dialog_is_open(wx_app: wx.App, tmp_path: Path) -> None:
+    host = wx.Frame(None)
+    ctrl = SpeakSyncController(
+        config=AppConfig(),
+        config_path=tmp_path / "config.json",
+        backend=StaticTrayBackend(),
+        speech_service=SpeechService(enabled=True, backend=_RecorderBackend()),
+        create_tray_ui=False,
+        register_hotkeys=False,
+    )
+    timed_out: list[bool] = []
+    guard = wx.CallLater(15000, lambda: (timed_out.append(True), wx_app.ExitMainLoop()))
+    wx.CallAfter(ctrl.open_shortcuts_dialog)
+    wx.CallLater(500, ctrl.shutdown)
+    try:
+        wx_app.MainLoop()
+    finally:
+        guard.Stop()
+        host.Destroy()
+    assert timed_out == []
+
+
+def test_background_update_check_repeats_and_announces_once(
+    wx_app: wx.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    info = UpdateInfo("v9.9.9", "9.9.9", "SpeakSync v9.9.9", "", "", "", "", 0, True, True)
+    monkeypatch.setattr("speak_sync.app.check_for_updates", lambda **_kw: info)
+    ctrl = SpeakSyncController(
+        config=AppConfig(),
+        config_path=tmp_path / "config.json",
+        backend=StaticTrayBackend(),
+        speech_service=SpeechService(enabled=True, backend=_RecorderBackend()),
+        create_tray_ui=False,
+        register_hotkeys=False,
+    )
+    queued: list[str] = []
+    monkeypatch.setattr("speak_sync.app.wx.CallAfter", lambda fn, *_a: queued.append(fn.__name__))
+    try:
+        worker = threading.Thread(target=ctrl._background_update_check_worker)
+        worker.start()
+        worker.join()
+        assert queued == ["_on_update_detected", "_schedule_next_update_check"]
+
+        queued.clear()
+        ctrl.latest_update_info = info
+        ctrl._background_update_check_worker()
+        assert queued == ["_schedule_next_update_check"]
+    finally:
+        ctrl.shutdown()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="The instance check is Windows-only")
+def test_second_instance_exits_with_message(wx_app: wx.App, monkeypatch: pytest.MonkeyPatch) -> None:
+    messages: list[str] = []
+    monkeypatch.setattr(wx, "App", lambda *_a: wx_app)
+    monkeypatch.setattr(wx, "MessageBox", lambda text, *_a: messages.append(text))
+    first = wx.SingleInstanceChecker("SpeakSync")
+
+    assert main([]) == 0
+    del first
+    assert messages == ["SpeakSync is already running in the system tray."]

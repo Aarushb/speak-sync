@@ -101,3 +101,9 @@ def test_format_spoken_status_strips_build_numbers() -> None:
 )
 def test_classify_sync_state_across_providers(tooltip: str, expected_state: SyncState) -> None:
     assert classify_sync_state(tooltip) == expected_state
+
+
+def test_downloading_and_uploading_are_not_indexing() -> None:
+    assert classify_sync_state("Dropbox - Downloading...") == SyncState.SYNCING
+    assert classify_sync_state("Dropbox - Uploading...") == SyncState.SYNCING
+    assert classify_sync_state("Dropbox - Loading...") == SyncState.INDEXING

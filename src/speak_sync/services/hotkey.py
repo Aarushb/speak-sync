@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import logging
 import sys
 import time
@@ -30,6 +31,7 @@ MOD_ALT = 0x0001
 MOD_CONTROL = 0x0002
 MOD_SHIFT = 0x0004
 MOD_WIN = 0x0008
+MOD_NOREPEAT = 0x4000
 
 DOUBLE_PRESS_THRESHOLD_SECONDS = 0.45
 
@@ -187,6 +189,17 @@ else:
     NormalizedGlobalHotKeys = None
 
 
+def register_win32_hotkey(hwnd: int, hotkey_id: int, mod_mask: int, vk_code: int) -> bool:
+    """Register a Win32 hotkey that fires once per press, since wx drops MOD_NOREPEAT.
+
+    Auto-repeat while a slot hotkey is held down would otherwise count as a double-press.
+    """
+    user32 = ctypes.WinDLL("user32")
+    return bool(
+        user32.RegisterHotKey(ctypes.c_void_p(hwnd), hotkey_id, mod_mask | MOD_NOREPEAT, vk_code)
+    )
+
+
 class GlobalHotkeyService:
     """Manages global hotkeys for Slots 1-9, Summary (0), and Manage Sources (M)."""
 
@@ -304,7 +317,7 @@ class GlobalHotkeyService:
                         continue
                     mod_mask, vk_code = parsed
                     hk_id = base_id + idx
-                    if frame.RegisterHotKey(hk_id, mod_mask, vk_code):
+                    if register_win32_hotkey(frame.GetHandle(), hk_id, mod_mask, vk_code):
                         self._registered_wx_ids.append(hk_id)
                         frame.Bind(
                             wx_module.EVT_HOTKEY,

@@ -7,7 +7,10 @@
 
 from __future__ import annotations
 
+import ctypes
+import sys
 import pytest
+import wx
 
 from speak_sync.services.hotkey import (
     MOD_ALT,
@@ -19,6 +22,7 @@ from speak_sync.services.hotkey import (
     modifier_to_flags,
     normalize_modifier_display,
     parse_hotkey_spec,
+    register_win32_hotkey,
     to_pynput_combo,
 )
 
@@ -88,8 +92,6 @@ def test_global_hotkey_service_single_and_double_press() -> None:
 
 
 def test_hotkey_service_no_wx_frame_on_non_windows(monkeypatch: pytest.MonkeyPatch) -> None:
-    import sys
-
     monkeypatch.setattr(sys, "platform", "darwin")
     registered: list[str] = []
 
@@ -139,3 +141,32 @@ def test_carbon_hotkey_conversion() -> None:
     assert to_carbon_hotkey("Win+0") == (0x0100, 29)
     assert to_carbon_hotkey("Alt+Shift+Q") == (0x0800 | 0x0200, 12)
     assert to_carbon_hotkey("nonsense") is None
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Requires Win32 RegisterHotKey")
+def test_win32_hotkeys_register_dispatch_and_unregister(wx_app: wx.App) -> None:
+    calls: list[int] = []
+    svc = GlobalHotkeyService(
+        on_slot_hotkey=lambda slot, _double: calls.append(slot),
+        on_summary_hotkey=lambda: calls.append(0),
+        on_manage_hotkey=lambda: calls.append(10),
+    )
+    assert svc.start("Ctrl+Alt+Shift", "Ctrl+Alt+Shift+0", "Ctrl+Alt+Shift+M", wx_module=wx)
+    try:
+        assert len(svc._registered_wx_ids) == 11
+        hwnd = svc._wx_host_frame.GetHandle()
+        # A taken combination cannot be registered a second time
+        mods, vk = parse_hotkey_spec("Ctrl+Alt+Shift+1")
+        assert not register_win32_hotkey(hwnd, 1, mods, vk)
+        # WM_HOTKEY for slot 1
+        ctypes.WinDLL("user32").SendMessageW(ctypes.c_void_p(hwnd), 0x0312, 7000, (vk << 16) | mods)
+        assert calls == [1]
+    finally:
+        svc.stop()
+
+    frame = wx.Frame(None)
+    try:
+        assert register_win32_hotkey(frame.GetHandle(), 1, mods, vk)
+        assert frame.UnregisterHotKey(1)
+    finally:
+        frame.Destroy()

@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 import wx
-from speak_sync.models import TrayIconItem, TrayLocation
+from speak_sync.models import SourceRule, TrayIconItem, TrayLocation
 from speak_sync.ui.tray_picker_dialog import (
     CustomSourceRuleDialog,
     DetectTrayIconsDialog,
@@ -59,5 +59,18 @@ def test_custom_source_rule_dialog(wx_app: wx.App) -> None:
         assert rule.display_name == "Seafile"
         assert rule.keywords == ["seafile", "seadrive"]
         assert rule.pinned_slot == 4
+    finally:
+        dlg.Destroy()
+
+
+def test_editing_disabled_source_keeps_it_disabled(wx_app: wx.App) -> None:
+    existing = SourceRule(id="seafile", display_name="Seafile", keywords=["seafile"], enabled=False)
+    dlg = CustomSourceRuleDialog(None, existing_rule=existing)
+    try:
+        dlg.name_input.SetValue("Seafile Work")
+        rule = dlg.get_rule()
+        assert rule is not None
+        assert rule.display_name == "Seafile Work"
+        assert rule.enabled is False
     finally:
         dlg.Destroy()

@@ -43,18 +43,40 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart"; Description: "&Start SpeakSync when Windows starts"; GroupDescription: "Windows Startup:"
+Name: "autostart"; Description: "&Start SpeakSync when Windows starts"; GroupDescription: "Windows Startup:"; Check: not IsUpgrade
 
 [Files]
 Source: "{#MyAppSourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; Versions up to 0.2.0 installed a second, unused copy of the assets folder:
+Type: files; Name: "{app}\assets\start.ogg"
+Type: files; Name: "{app}\assets\start.flac"
+Type: files; Name: "{app}\assets\loopty.ogg"
+Type: files; Name: "{app}\assets\loopty.flac"
+Type: files; Name: "{app}\assets\finish.ogg"
+Type: files; Name: "{app}\assets\finish.flac"
+Type: files; Name: "{app}\assets\speaksync.ico"
+Type: dirifempty; Name: "{app}\assets"
+
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\speaksync.ico"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\speaksync.ico"; Tasks: desktopicon
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Registry]
 ; Interoperable with SpeakSync's in-app autostart toggle:
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "SpeakSync"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue; Tasks: autostart
+; Also clean up on uninstall when autostart was enabled from within the app:
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "SpeakSync"; Flags: dontcreatekey uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+; In-app updates run silently, so restart the app without asking:
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait skipifnotsilent; Check: IsUpgrade
+
+[Code]
+// Upgrades must leave the user's current autostart setting alone
+function IsUpgrade: Boolean;
+begin
+  Result := WizardForm.PrevAppDir <> '';
+end;
