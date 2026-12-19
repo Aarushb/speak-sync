@@ -86,12 +86,6 @@ def run_pyinstaller() -> Path:
     if missing:
         raise RuntimeError(f"PyInstaller output is missing native modules: {', '.join(missing)}")
 
-    # Ensure top-level assets folder is also present alongside speaksync.exe
-    target_assets = app_dir / "assets"
-    source_assets = REPO_ROOT / "assets"
-    if source_assets.is_dir() and not target_assets.is_dir():
-        shutil.copytree(source_assets, target_assets)
-
     # Ensure CHANGELOG.txt is copied to app_dir alongside speaksync.exe
     changelog = REPO_ROOT / "CHANGELOG.txt"
     if changelog.is_file():
