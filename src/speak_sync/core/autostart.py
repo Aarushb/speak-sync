@@ -11,6 +11,7 @@ import logging
 import os
 import sys
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 logger = logging.getLogger(__name__)
 
@@ -21,17 +22,23 @@ STARTUP_APPROVED_KEY_PATH = (
 RUN_VALUE_NAME = "SpeakSync"
 
 
-def get_launch_command() -> str:
-    """Build the command line used to launch SpeakSync at OS login."""
+def get_launch_args() -> list[str]:
+    """Return the executable and arguments used to launch SpeakSync at OS login."""
     if getattr(sys, "frozen", False):
-        return f'"{sys.executable}"'
+        return [sys.executable]
 
     exe = Path(sys.executable)
     if sys.platform == "win32" and exe.name.lower() == "python.exe":
         pythonw = exe.with_name("pythonw.exe")
         if pythonw.exists():
             exe = pythonw
-    return f'"{exe}" -m speak_sync'
+    return [str(exe), "-m", "speak_sync"]
+
+
+def get_launch_command() -> str:
+    """Build the command line used to launch SpeakSync at OS login."""
+    exe, *args = get_launch_args()
+    return " ".join([f'"{exe}"', *args])
 
 
 def _is_disabled_in_task_manager() -> bool:
@@ -134,6 +141,9 @@ def set_autostart_enabled(enabled: bool) -> bool:
         try:
             if enabled:
                 plist.parent.mkdir(parents=True, exist_ok=True)
+                program_args = "\n".join(
+                    f"        <string>{escape(arg)}</string>" for arg in get_launch_args()
+                )
                 plist.write_text(
                     f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -143,9 +153,7 @@ def set_autostart_enabled(enabled: bool) -> bool:
     <string>com.aarushb.speak_sync</string>
     <key>ProgramArguments</key>
     <array>
-        <string>{sys.executable}</string>
-        <string>-m</string>
-        <string>speak_sync</string>
+{program_args}
     </array>
     <key>RunAtLoad</key>
     <true/>

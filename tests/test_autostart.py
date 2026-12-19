@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import plistlib
 import sys
 from pathlib import Path
 import pytest
@@ -38,6 +39,22 @@ def test_linux_xdg_autostart_roundtrip(tmp_path: Path, monkeypatch: pytest.Monke
 
     assert autostart.set_autostart_enabled(False) is True
     assert autostart.is_autostart_enabled() is False
+
+
+def test_macos_launch_agent_arguments(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(autostart.sys, "platform", "darwin")
+    monkeypatch.setattr(autostart.Path, "home", lambda: tmp_path)
+    plist = tmp_path / "Library" / "LaunchAgents" / "com.aarushb.speak_sync.plist"
+
+    assert autostart.set_autostart_enabled(True) is True
+    args = plistlib.loads(plist.read_bytes())["ProgramArguments"]
+    assert args[1:] == ["-m", "speak_sync"]
+
+    # The packaged app rejects "-m speak_sync", so it must be launched without arguments
+    monkeypatch.setattr(autostart.sys, "frozen", True, raising=False)
+    assert autostart.set_autostart_enabled(True) is True
+    args = plistlib.loads(plist.read_bytes())["ProgramArguments"]
+    assert args == [sys.executable]
 
 
 class _FakeKey(dict):
