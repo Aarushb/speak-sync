@@ -8,6 +8,9 @@
 from __future__ import annotations
 
 import ctypes
+import sys
+from ctypes import wintypes
+import pytest
 
 from speak_sync.backends.win32_toolbar import (
     TBBUTTON64,
@@ -29,3 +32,28 @@ def test_tbbutton64_struct_layout() -> None:
 
 def test_read_toolbar_tray_icons_handles_invalid_hwnd() -> None:
     assert read_toolbar_tray_icons(0, TrayLocation.OVERFLOW) == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Requires a live Win32 toolbar")
+def test_read_toolbar_tray_icons_from_live_toolbar() -> None:
+    from speak_sync.backends.win32_toolbar import _load_win32_dlls
+
+    user32, kernel32 = _load_win32_dlls()
+    assert kernel32.VirtualAllocEx.restype is wintypes.LPVOID
+
+    ctypes.WinDLL("comctl32").InitCommonControls()
+    user32.CreateWindowExW.restype = wintypes.HWND
+    hwnd = user32.CreateWindowExW(
+        0, "ToolbarWindow32", None, 0, 0, 0, 0, 0, None, None, None, None
+    )
+    assert hwnd
+    try:
+        text = ctypes.create_unicode_buffer("Dropbox 274.4.4841\nUp to date")
+        button = TBBUTTON64(idCommand=1, iString=ctypes.addressof(text))
+        user32.SendMessageW(hwnd, 0x041E, ctypes.sizeof(TBBUTTON64), 0)  # TB_BUTTONSTRUCTSIZE
+        assert user32.SendMessageW(hwnd, 0x0444, 1, ctypes.addressof(button))  # TB_ADDBUTTONSW
+
+        icons = read_toolbar_tray_icons(hwnd, TrayLocation.OVERFLOW)
+        assert [i.cleaned_tooltip for i in icons] == ["Dropbox 274.4.4841 - Up to date"]
+    finally:
+        user32.DestroyWindow(wintypes.HWND(hwnd))
