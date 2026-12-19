@@ -7,12 +7,13 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 from pathlib import Path
 import pytest
 import wx
 
-from speak_sync.__main__ import build_arg_parser, run_cli_one_shot
+from speak_sync.__main__ import build_arg_parser, main, run_cli_one_shot
 from speak_sync.app import SpeakSyncController
 from speak_sync.backends.base import StaticTrayBackend
 from speak_sync.config import AppConfig
@@ -203,3 +204,15 @@ def test_background_update_check_repeats_and_announces_once(
         assert queued == ["_schedule_next_update_check"]
     finally:
         ctrl.shutdown()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="The instance check is Windows-only")
+def test_second_instance_exits_with_message(wx_app: wx.App, monkeypatch: pytest.MonkeyPatch) -> None:
+    messages: list[str] = []
+    monkeypatch.setattr(wx, "App", lambda *_a: wx_app)
+    monkeypatch.setattr(wx, "MessageBox", lambda text, *_a: messages.append(text))
+    first = wx.SingleInstanceChecker("SpeakSync")
+
+    assert main([]) == 0
+    del first
+    assert messages == ["SpeakSync is already running in the system tray."]

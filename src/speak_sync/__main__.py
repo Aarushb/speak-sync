@@ -155,6 +155,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     app = wx.App(False)
     app.SetAppName("SpeakSync")
+
+    if sys.platform == "win32":
+        # A second copy would speak and play every cue twice
+        instance_checker = wx.SingleInstanceChecker("SpeakSync")
+        if instance_checker.IsAnotherRunning():
+            wx.MessageBox(
+                "SpeakSync is already running in the system tray.",
+                "SpeakSync",
+                wx.OK | wx.ICON_INFORMATION,
+            )
+            return 0
+
     host_frame = create_host_frame()
     if log_path is not None:
         logging.getLogger(__name__).info("SpeakSync %s (build %s) started, log at %s", __version__, COMMIT, log_path)
