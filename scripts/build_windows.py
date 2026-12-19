@@ -23,6 +23,14 @@ PACKAGING_DIR = REPO_ROOT / "packaging" / "windows"
 SPEC_FILE = PACKAGING_DIR / "speaksync.spec"
 ISS_FILE = PACKAGING_DIR / "speaksync.iss"
 
+# Speech and sound cues fail silently without these native modules
+REQUIRED_NATIVE_FILES = (
+    "_cffi_backend*.pyd",
+    "_c_miniaudio*.pyd",
+    "prism/_native/_prism_cffi*.pyd",
+    "prism/_native/prism.dll",
+)
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -50,6 +58,12 @@ def find_inno_setup_compiler() -> Path | None:
     return None
 
 
+def find_missing_native_files(app_dir: Path) -> list[str]:
+    """Return the required native file patterns that are absent from the PyInstaller output."""
+    internal_dir = app_dir / "_internal"
+    return [p for p in REQUIRED_NATIVE_FILES if not any(internal_dir.glob(p))]
+
+
 def run_pyinstaller() -> Path:
     print(f"\n[1/3] Running PyInstaller for SpeakSync v{VERSION}...")
     cmd = [
@@ -67,6 +81,10 @@ def run_pyinstaller() -> Path:
     exe_file = app_dir / "speaksync.exe"
     if not exe_file.is_file():
         raise RuntimeError(f"PyInstaller failed to generate expected executable at: {exe_file}")
+
+    missing = find_missing_native_files(app_dir)
+    if missing:
+        raise RuntimeError(f"PyInstaller output is missing native modules: {', '.join(missing)}")
 
     # Ensure top-level assets folder is also present alongside speaksync.exe
     target_assets = app_dir / "assets"
