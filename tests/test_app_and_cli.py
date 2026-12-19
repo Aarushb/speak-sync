@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 import pytest
 import wx
@@ -18,6 +19,7 @@ from speak_sync.config import AppConfig
 from speak_sync.models import TrayIconItem, TrayLocation
 from speak_sync.services.audio import AudioCueService
 from speak_sync.services.speech import SpeechService
+from speak_sync.services.updater import UpdateInfo
 
 
 class _RecorderBackend:
@@ -172,3 +174,32 @@ def test_shutdown_exits_main_loop_while_dialog_is_open(wx_app: wx.App, tmp_path:
         guard.Stop()
         host.Destroy()
     assert timed_out == []
+
+
+def test_background_update_check_repeats_and_announces_once(
+    wx_app: wx.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    info = UpdateInfo("v9.9.9", "9.9.9", "SpeakSync v9.9.9", "", "", "", "", 0, True, True)
+    monkeypatch.setattr("speak_sync.app.check_for_updates", lambda **_kw: info)
+    ctrl = SpeakSyncController(
+        config=AppConfig(),
+        config_path=tmp_path / "config.json",
+        backend=StaticTrayBackend(),
+        speech_service=SpeechService(enabled=True, backend=_RecorderBackend()),
+        create_tray_ui=False,
+        register_hotkeys=False,
+    )
+    queued: list[str] = []
+    monkeypatch.setattr("speak_sync.app.wx.CallAfter", lambda fn, *_a: queued.append(fn.__name__))
+    try:
+        worker = threading.Thread(target=ctrl._background_update_check_worker)
+        worker.start()
+        worker.join()
+        assert queued == ["_on_update_detected", "_schedule_next_update_check"]
+
+        queued.clear()
+        ctrl.latest_update_info = info
+        ctrl._background_update_check_worker()
+        assert queued == ["_schedule_next_update_check"]
+    finally:
+        ctrl.shutdown()

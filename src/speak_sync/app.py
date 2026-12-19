@@ -295,14 +295,21 @@ class SpeakSyncController(wx.EvtHandler):
         try:
             info = check_for_updates(current_version=__version__)
             if info is not None and info.is_newer:
-                wx.CallAfter(self._on_update_detected, info)
+                # Announce each new version only once
+                known = self.latest_update_info
+                if known is None or known.version != info.version:
+                    wx.CallAfter(self._on_update_detected, info)
         except Exception as exc:
             logger.debug("Background update check failed: %s", exc)
         finally:
-            # Reschedule subsequent check according to configured interval
-            interval_ms = max(60_000, int(self.config.update_check_interval_hours * 3600 * 1000))
+            # wx timers can only be started from the main thread
             if wx.App.Get() is not None:
-                wx.CallLater(interval_ms, self._start_background_update_check)
+                wx.CallAfter(self._schedule_next_update_check)
+
+    def _schedule_next_update_check(self) -> None:
+        """Schedule the subsequent check according to the configured interval."""
+        interval_ms = max(60_000, int(self.config.update_check_interval_hours * 3600 * 1000))
+        wx.CallLater(interval_ms, self._start_background_update_check)
 
     def _on_update_detected(self, info: UpdateInfo) -> None:
         """Handle detected update on the main thread: notify user and update tray icon."""
