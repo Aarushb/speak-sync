@@ -205,9 +205,9 @@ class UpdateDialog(wx.Dialog):
             self._on_failure("Could not apply update automatically. Please install manually.")
             return
 
-        if self.on_restart_callback:
-            self.on_restart_callback()
         self.EndModal(wx.ID_OK)
+        if self.on_restart_callback:
+            wx.CallAfter(self.on_restart_callback)
 
     def _on_failure(self, error_message: str) -> None:
         self.btn_install.Enable()

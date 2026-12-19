@@ -150,3 +150,25 @@ def test_cli_one_shot_commands(capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli_one_shot(args_status, backend=backend) == 0
     out_status = capsys.readouterr().out
     assert "2 active sources." in out_status
+
+
+def test_shutdown_exits_main_loop_while_dialog_is_open(wx_app: wx.App, tmp_path: Path) -> None:
+    host = wx.Frame(None)
+    ctrl = SpeakSyncController(
+        config=AppConfig(),
+        config_path=tmp_path / "config.json",
+        backend=StaticTrayBackend(),
+        speech_service=SpeechService(enabled=True, backend=_RecorderBackend()),
+        create_tray_ui=False,
+        register_hotkeys=False,
+    )
+    timed_out: list[bool] = []
+    guard = wx.CallLater(15000, lambda: (timed_out.append(True), wx_app.ExitMainLoop()))
+    wx.CallAfter(ctrl.open_shortcuts_dialog)
+    wx.CallLater(500, ctrl.shutdown)
+    try:
+        wx_app.MainLoop()
+    finally:
+        guard.Stop()
+        host.Destroy()
+    assert timed_out == []

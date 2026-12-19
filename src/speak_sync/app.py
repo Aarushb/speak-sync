@@ -394,6 +394,7 @@ class SpeakSyncController(wx.EvtHandler):
         """Stop timers, unregister hotkeys, remove tray icon, and exit main loop."""
         if self._poll_timer is not None and self._poll_timer.IsRunning():
             self._poll_timer.Stop()
+        self._poll_timer = None
         self.hotkeys.stop()
         self.audio.reset()
         if self.tray_icon is not None:
@@ -404,6 +405,21 @@ class SpeakSyncController(wx.EvtHandler):
                 pass
             self.tray_icon = None
         self.backend.close()
+        self._exit_main_loop()
+
+    def _exit_main_loop(self) -> None:
+        """Close any open modal dialogs, then exit the main loop.
+
+        wx ignores ExitMainLoop while a modal dialog is open.
+        """
         app = wx.App.Get()
-        if app is not None and app.IsMainLoopRunning():
-            app.ExitMainLoop()
+        if app is None or not app.IsMainLoopRunning():
+            return
+        modal_dialogs = [
+            w for w in wx.GetTopLevelWindows() if isinstance(w, wx.Dialog) and w.IsModal()
+        ]
+        if modal_dialogs:
+            modal_dialogs[-1].EndModal(wx.ID_CANCEL)
+            wx.CallLater(50, self._exit_main_loop)
+            return
+        app.ExitMainLoop()
