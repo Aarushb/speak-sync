@@ -131,6 +131,19 @@ def test_download_update_asset(tmp_path: Path) -> None:
         assert len(progress_calls) > 0
 
 
+def test_download_update_asset_rejects_truncated_file(tmp_path: Path) -> None:
+    target_file = tmp_path / "truncated.exe"
+
+    mock_resp = MagicMock()
+    mock_resp.headers = {"Content-Length": "100"}
+    mock_resp.read.side_effect = [b"only part of it", b""]
+    mock_resp.__enter__.return_value = mock_resp
+
+    with patch("urllib.request.urlopen", return_value=mock_resp):
+        assert download_update_asset("https://example.com/setup.exe", target_file) is False
+    assert not target_file.exists()
+
+
 def test_apply_installer_update(tmp_path: Path) -> None:
     fake_installer = tmp_path / "setup.exe"
     fake_installer.write_bytes(b"mock setup")

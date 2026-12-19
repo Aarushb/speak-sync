@@ -205,6 +205,8 @@ def download_update_asset(
                     downloaded += len(chunk)
                     if progress_callback:
                         progress_callback(downloaded, total_size)
+        if total_size and downloaded != total_size:
+            raise OSError(f"Incomplete download: {downloaded} of {total_size} bytes")
         return True
     except Exception as exc:
         logger.exception("Failed to download update asset from %s: %s", download_url, exc)
