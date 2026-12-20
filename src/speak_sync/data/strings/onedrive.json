@@ -18,13 +18,13 @@
       },
       {
         "text": "Processing changes",
-        "source": "observed",
-        "verified": true
+        "source": "docs",
+        "verified": false
       },
       {
         "text": "Sync pending",
-        "source": "observed",
-        "verified": true
+        "source": "docs",
+        "verified": false
       }
     ],
     "paused": [

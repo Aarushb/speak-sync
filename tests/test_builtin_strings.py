@@ -111,3 +111,18 @@ def test_unrelated_tooltips_are_not_claimed_by_any_source(tooltip: str) -> None:
     pairs, unmatched = match_icons_to_rules([icon], default_source_rules(), profiles=PROFILES)
     assert pairs == []
     assert unmatched == [icon]
+
+
+def test_only_phrases_seen_on_a_real_app_are_marked_verified() -> None:
+    """A verified flag must mean the phrase was observed, so docs and source code can never claim it."""
+    from speak_sync.core.profiles import builtin_strings_dir, load_profiles_dir
+
+    profiles, _ = load_profiles_dir(builtin_strings_dir())
+    wrong = [
+        f"{profile.id}: {entry.text} ({entry.source})"
+        for profile in profiles.values()
+        for entries in profile.states.values()
+        for entry in entries
+        if entry.verified and entry.source not in {"observed", "adapter"}
+    ]
+    assert wrong == []

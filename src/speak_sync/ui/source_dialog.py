@@ -26,6 +26,8 @@ from speak_sync.services.hotkey import (
     normalize_modifier_display,
 )
 from speak_sync.ui.gui_helper import BoxSizerHelper, ShortcutReferenceDialog, set_accessible_name
+from speak_sync.ui.learn_dialog import LearnDialog
+from speak_sync.ui.strings_dialog import EditStringsDialog
 from speak_sync.ui.tray_picker_dialog import CustomSourceRuleDialog, DetectTrayIconsDialog
 
 
@@ -42,6 +44,7 @@ class ManageSourcesDialog(wx.Dialog):
         on_apply_callback: Callable[[AppConfig], None] | None = None,
         strings_dir: Path | None = None,
         string_problems: Sequence[str] = (),
+        speak: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(
             parent,
@@ -54,6 +57,7 @@ class ManageSourcesDialog(wx.Dialog):
         self._on_apply_callback = on_apply_callback
         self.strings_dir = strings_dir
         self.string_problems = list(string_problems)
+        self._speak = speak
 
         main_helper = BoxSizerHelper(self, wx.VERTICAL)
         self.notebook = wx.Notebook(self)
@@ -150,7 +154,16 @@ class ManageSourcesDialog(wx.Dialog):
 
         helper.add_item(btn_row1, flag=wx.LEFT | wx.RIGHT | wx.TOP, border=6)
         helper.add_item(btn_row2, flag=wx.ALL, border=6)
+        btn_row4 = wx.BoxSizer(wx.HORIZONTAL)
+        self.edit_strings_btn = wx.Button(panel, label="Edit &Strings for Source...")
+        self.learn_strings_btn = wx.Button(panel, label="&Learn Strings from App...")
+
+        for btn in (self.edit_strings_btn, self.learn_strings_btn):
+            set_accessible_name(btn, btn.GetLabel())
+            btn_row4.Add(btn, 0, wx.RIGHT, 6)
+
         helper.add_item(btn_row3, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
+        helper.add_item(btn_row4, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
 
         self.add_from_tray_btn.Bind(wx.EVT_BUTTON, self._on_add_from_tray)
         self.add_custom_btn.Bind(wx.EVT_BUTTON, self._on_add_custom_source)
@@ -162,6 +175,8 @@ class ManageSourcesDialog(wx.Dialog):
         self.open_strings_btn.Bind(wx.EVT_BUTTON, self._on_open_strings_folder)
         self.export_strings_btn.Bind(wx.EVT_BUTTON, self._on_export_strings)
         self.copy_diagnostics_btn.Bind(wx.EVT_BUTTON, self._on_copy_diagnostics)
+        self.edit_strings_btn.Bind(wx.EVT_BUTTON, self._on_edit_strings)
+        self.learn_strings_btn.Bind(wx.EVT_BUTTON, self._on_learn_strings)
 
         panel.SetSizer(helper.sizer)
         return panel
@@ -192,6 +207,53 @@ class ManageSourcesDialog(wx.Dialog):
             if chooser.ShowModal() != wx.ID_OK:
                 return None
             return Path(chooser.GetPath())
+
+    def _strings_dialog_target(self) -> SourceRule | None:
+        """Return the selected source if the strings tools can be used, otherwise explain why not."""
+        rule = self.get_selected_rule()
+        if rule is None:
+            self._notify("Select a source in the list first.")
+            return None
+        if self.strings_dir is None:
+            self._notify("The strings folder location is not available.")
+            return None
+        return rule
+
+    def _after_strings_changed(self) -> None:
+        """Refresh the live status column after the user's strings changed."""
+        self.monitor.poll()
+        self.refresh_sources_list(select_index=self.get_selected_source_index())
+
+    def _on_edit_strings(self, _event: wx.CommandEvent) -> None:
+        """Open the dialog for adding and removing your own phrases for the selected source."""
+        rule = self._strings_dialog_target()
+        if rule is None or self.strings_dir is None:
+            return
+        dlg = EditStringsDialog(
+            self, rule, self.strings_dir, self.monitor, on_changed=self._after_strings_changed
+        )
+        try:
+            dlg.ShowModal()
+        finally:
+            dlg.Destroy()
+
+    def _on_learn_strings(self, _event: wx.CommandEvent) -> None:
+        """Open learn mode, which watches the selected app while you make it sync."""
+        rule = self._strings_dialog_target()
+        if rule is None or self.strings_dir is None:
+            return
+        dlg = LearnDialog(
+            self,
+            rule,
+            self.strings_dir,
+            self.monitor,
+            speak=self._speak,
+            on_changed=self._after_strings_changed,
+        )
+        try:
+            dlg.ShowModal()
+        finally:
+            dlg.Destroy()
 
     def _on_open_strings_folder(self, _event: wx.CommandEvent) -> None:
         """Open the folder for your own status string files, creating it first if needed."""

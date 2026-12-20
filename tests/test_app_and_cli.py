@@ -150,3 +150,35 @@ def test_cli_one_shot_commands(capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli_one_shot(args_status, backend=backend) == 0
     out_status = capsys.readouterr().out
     assert "2 active sources." in out_status
+
+
+def test_update_check_reschedules_itself_on_the_main_thread(
+    wx_app: wx.App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """wx timers only work on the main thread, so the worker must hand rescheduling back to it."""
+    import threading
+    import time
+
+    ctrl = SpeakSyncController(
+        config=AppConfig(),
+        config_path=tmp_path / "config.json",
+        backend=StaticTrayBackend([]),
+        speech_service=SpeechService(enabled=False, backend=_RecorderBackend()),
+        audio_service=AudioCueService(AppConfig(), player_fn=lambda p: True),
+        create_tray_ui=False,
+        register_hotkeys=False,
+    )
+    scheduled: list[int] = []
+    monkeypatch.setattr("speak_sync.app.check_for_updates", lambda current_version: None)
+    monkeypatch.setattr(wx, "CallLater", lambda ms, fn: scheduled.append(threading.get_ident()))
+    try:
+        worker = threading.Thread(target=ctrl._background_update_check_worker)
+        worker.start()
+        worker.join()
+        for _ in range(30):
+            wx.SafeYield()
+            time.sleep(0.01)
+    finally:
+        ctrl.shutdown()
+
+    assert scheduled == [threading.get_ident()]

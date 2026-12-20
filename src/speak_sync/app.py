@@ -259,6 +259,7 @@ class SpeakSyncController(wx.EvtHandler):
                 on_apply_callback=self.on_config_updated,
                 strings_dir=get_strings_dir(self.config_path),
                 string_problems=self.string_problems,
+                speak=lambda text: self.speech.output(text, interrupt=False, force=True),
             )
             dlg.Raise()
             try:
@@ -295,7 +296,13 @@ class SpeakSyncController(wx.EvtHandler):
             name="speaksync-bg-update-check",
         ).start()
 
+    def _schedule_next_update_check(self) -> None:
+        """Queue the next background update check. Must run on the main thread, where wx timers work."""
+        interval_ms = max(60_000, int(self.config.update_check_interval_hours * 3600 * 1000))
+        wx.CallLater(interval_ms, self._start_background_update_check)
+
     def _background_update_check_worker(self) -> None:
+        """Check for updates off the main thread, then hand the rescheduling back to the main thread."""
         try:
             info = check_for_updates(current_version=__version__)
             if info is not None and info.is_newer:
@@ -303,10 +310,9 @@ class SpeakSyncController(wx.EvtHandler):
         except Exception as exc:
             logger.debug("Background update check failed: %s", exc)
         finally:
-            # Reschedule subsequent check according to configured interval
-            interval_ms = max(60_000, int(self.config.update_check_interval_hours * 3600 * 1000))
+            # A wx timer can only be started on the main thread, so hand the rescheduling over.
             if wx.App.Get() is not None:
-                wx.CallLater(interval_ms, self._start_background_update_check)
+                wx.CallAfter(self._schedule_next_update_check)
 
     def _on_update_detected(self, info: UpdateInfo) -> None:
         """Handle detected update on the main thread: notify user and update tray icon."""
