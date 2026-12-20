@@ -1,15 +1,8 @@
 {
   "schema": 1,
   "id": "google_drive",
-  "notes": "The tray tooltip is only 'Google Drive' on the version tested, so status text comes from the log adapter in local_adapters.py. These are the phrases that adapter produces.",
+  "notes": "The tray tooltip is only 'Google Drive' on the version tested, and the DriveFS log never showed queued or downloading files across 58,770 recorded activity blocks, so no reliable idle signal is known. Only the 'checking for changes' and busy phrases the log adapter can produce are listed. A better signal is planned.",
   "states": {
-    "idle": [
-      {
-        "text": "Everything is up to date",
-        "source": "adapter",
-        "verified": true
-      }
-    ],
     "syncing": [
       {
         "text": "Syncing",
