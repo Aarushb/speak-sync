@@ -117,3 +117,18 @@ def test_load_user_profiles_missing_directory_is_empty(tmp_path: Path) -> None:
     profiles, problems = load_user_profiles(tmp_path / "does_not_exist")
     assert profiles == {}
     assert problems == []
+
+
+def test_keywords_are_parsed_and_merged_across_user_and_builtin_layers() -> None:
+    builtin, problems = parse_profile({"id": "app", "keywords": ["alpha", " "], "states": {}})
+    assert problems == [] and builtin.keywords == ["alpha"]
+    user, _ = parse_profile({"id": "app", "keywords": ["beta"], "states": {}})
+    generic, _ = parse_profile({"id": "generic", "keywords": ["ignored"], "states": {}})
+    profiles = ProfileSet(builtin={"app": builtin}, generic=generic, user={"app": user})
+    assert profiles.keywords_for("app") == ["beta", "alpha"]
+    assert profiles.keywords_for("other") == []
+
+
+def test_keywords_must_be_a_list() -> None:
+    _, problems = parse_profile({"id": "app", "keywords": "alpha", "states": {}})
+    assert any("keywords" in p for p in problems)
