@@ -69,12 +69,6 @@ class DetectTrayIconsDialog(wx.Dialog):
         self.icon_list.InsertColumn(1, "Location", width=self.FromDIP(150))
         self.icon_list.SetMinSize(self.FromDIP(wx.Size(610, 190)))
 
-        if self._rescan_callback is not None:
-            self.refresh_btn = wx.Button(self, label="&Refresh Tray List")
-            set_accessible_name(self.refresh_btn, "Refresh Tray List")
-            helper.add_item(self.refresh_btn, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
-            self.refresh_btn.Bind(wx.EVT_BUTTON, self._on_refresh)
-
         helper.add_item(
             wx.StaticText(
                 self,
@@ -95,6 +89,13 @@ class DetectTrayIconsDialog(wx.Dialog):
             "Matching &Keyword:",
             wx.TextCtrl,
         )
+
+        # After the name and keyword, since refreshing acts on the list and not on the chosen source
+        if self._rescan_callback is not None:
+            self.refresh_btn = wx.Button(self, label="&Refresh Tray List")
+            set_accessible_name(self.refresh_btn, "Refresh Tray List")
+            helper.add_item(self.refresh_btn, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
+            self.refresh_btn.Bind(wx.EVT_BUTTON, self._on_refresh)
 
         btn_sizer = self.CreateButtonSizer(wx.OK | wx.CANCEL)
         if btn_sizer:
