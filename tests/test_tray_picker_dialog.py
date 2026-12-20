@@ -144,3 +144,13 @@ def test_custom_row_clears_the_fields_and_typed_text_survives_a_refresh(wx_app: 
         assert dlg.get_created_rule().id == "seafile"  # type: ignore[union-attr]
     finally:
         dlg.Destroy()
+
+
+def test_refresh_comes_after_the_name_and_keyword_in_tab_order(wx_app: wx.App) -> None:
+    dlg = DetectTrayIconsDialog(None, [], rescan_callback=lambda: [])
+    try:
+        expected = [dlg.icon_list, dlg.name_input, dlg.keyword_input, dlg.refresh_btn]
+        order = [c for c in dlg.GetChildren() if c in expected]
+        assert order == expected
+    finally:
+        dlg.Destroy()
