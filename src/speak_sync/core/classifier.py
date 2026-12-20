@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from speak_sync.core.profiles import strip_quoted_text
+from speak_sync.core.profiles import ProfileSet, default_profile_set
 from speak_sync.models import SyncState
 
 _REPEATED_PREFIX_RE = re.compile(r"^([^\r\n]{2,40}?)\s+\1(?=\b|\s|$|-|:)", re.IGNORECASE)
@@ -23,82 +23,6 @@ _VERSION_AFTER_APP_RE = re.compile(
     r"^(dropbox|onedrive|google drive|resilio sync|nextcloud|megasync|icloud)\s+v?\d+(?:\.\d+)+(?:\s*-\s*|\s+)",
     re.IGNORECASE,
 )
-
-_ERROR_PHRASES: tuple[str, ...] = (
-    "can't sync",
-    "cannot sync",
-    "sync error",
-    "error during sync",
-    "sync issues",
-    "sync issue",
-    "storage full",
-    "out of space",
-    "action required",
-    "attention required",
-    "failed to sync",
-    " - error",
-    ": error",
-)
-
-_DISCONNECTED_PHRASES: tuple[str, ...] = (
-    "not signed in",
-    "sign-in required",
-    "sign in required",
-    "signed out",
-    "logged out",
-    "isn't connected",
-    "not connected",
-    "disconnected",
-    "offline",
-    "connecting...",
-)
-
-_PAUSED_PHRASES: tuple[str, ...] = (
-    "syncing paused",
-    "syncing is paused",
-    "synchronization paused",
-    "transfers paused",
-    " - paused",
-    ": paused",
-    "paused",
-)
-
-_INDEXING_PHRASES: tuple[str, ...] = (
-    "indexing",
-    "preparing to sync",
-    "preparing sync",
-    "processing changes",
-    "looking for changes",
-    "checking for changes",
-    "scanning files",
-    "scanning",
-    "loading...",
-    "starting...",
-    "updating...",
-)
-
-_SYNCING_PHRASES: tuple[str, ...] = (
-    "syncing",
-    "uploading",
-    "downloading",
-    "transferring",
-    "mb/sec",
-    "kb/sec",
-    "secs left",
-    "mins left",
-    "remaining",
-)
-
-_IDLE_PHRASES: tuple[str, ...] = (
-    "up to date",
-    "everything is up to date",
-    "all files are in sync",
-    "files are in sync",
-    "synced",
-    " - idle",
-    ": idle",
-)
-
 
 def deduplicate_win11_prefix(raw_text: str) -> str:
     """Remove duplicated leading InitialTooltip prefix added by Windows 11 XAML NotifyItemIcon."""
@@ -164,34 +88,14 @@ def normalize_tooltip_text(
     return cleaned
 
 
-def classify_sync_state(tooltip_text: str) -> SyncState:
-    """Classify normalized or raw tooltip text into a semantic SyncState."""
-    if not tooltip_text or not tooltip_text.strip():
-        return SyncState.UNKNOWN
-
-    # Dropbox and others print the file being transferred in quotes, and a file
-    # called "paused.txt" would otherwise flip the state.
-    lower = strip_quoted_text(tooltip_text).lower()
-
-    if any(phrase in lower for phrase in _ERROR_PHRASES):
-        return SyncState.ERROR
-
-    if any(phrase in lower for phrase in _DISCONNECTED_PHRASES):
-        return SyncState.DISCONNECTED
-
-    if any(phrase in lower for phrase in _PAUSED_PHRASES):
-        return SyncState.PAUSED
-
-    if any(phrase in lower for phrase in _INDEXING_PHRASES):
-        return SyncState.INDEXING
-
-    if any(phrase in lower for phrase in _SYNCING_PHRASES):
-        return SyncState.SYNCING
-
-    if any(phrase in lower for phrase in _IDLE_PHRASES):
-        return SyncState.IDLE
-
-    return SyncState.UNKNOWN
+def classify_sync_state(
+    tooltip_text: str,
+    source_id: str = "",
+    profiles: ProfileSet | None = None,
+) -> SyncState:
+    """Classify tooltip text into a SyncState using the layered status string profiles."""
+    active = profiles if profiles is not None else default_profile_set()
+    return active.classify(tooltip_text, source_id)
 
 
 def format_spoken_status(display_name: str, cleaned_tooltip: str) -> str:

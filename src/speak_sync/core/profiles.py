@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from functools import lru_cache
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -200,3 +201,12 @@ class ProfileSet:
             if state is not None:
                 return state
         return SyncState.UNKNOWN
+
+
+@lru_cache(maxsize=1)
+def default_profile_set() -> ProfileSet:
+    """Return the shipped profiles alone, loaded once, for callers that have no user folder."""
+    profile_set, problems = load_default_profiles()
+    for problem in problems:
+        logger.warning("Shipped status strings: %s", problem)
+    return profile_set
