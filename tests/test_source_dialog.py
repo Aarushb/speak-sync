@@ -232,3 +232,22 @@ def test_enter_on_a_row_opens_edit_and_add_custom_is_gone(wx_app: wx.App, tmp_pa
         assert opened == ["dropbox"]
     finally:
         dlg.Destroy()
+
+
+def test_per_source_buttons_follow_the_selection(wx_app: wx.App, tmp_path) -> None:
+    dlg, _messages = _dialog_with_dropbox(tmp_path)
+    try:
+        per_source = (
+            dlg.edit_source_btn, dlg.move_up_btn, dlg.move_down_btn,
+            dlg.remove_source_btn, dlg.export_strings_btn, dlg.edit_strings_btn, dlg.learn_strings_btn,
+        )
+        assert all(btn.IsEnabled() for btn in per_source)
+        assert dlg.add_source_btn.IsEnabled()
+
+        # With nothing selected, the per-source buttons are off but Add stays on
+        dlg.sources_list.Select(dlg.sources_list.GetFirstSelected(), False)
+        wx.SafeYield()
+        assert not any(btn.IsEnabled() for btn in per_source)
+        assert dlg.add_source_btn.IsEnabled()
+    finally:
+        dlg.Destroy()

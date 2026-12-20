@@ -167,6 +167,8 @@ class ManageSourcesDialog(wx.Dialog):
         self.edit_source_btn.Bind(wx.EVT_BUTTON, self._on_edit_source)
         # Enter or a double click on a row opens it for editing
         self.sources_list.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self._on_edit_source)
+        self.sources_list.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_source_selection_changed)
+        self.sources_list.Bind(wx.EVT_LIST_ITEM_DESELECTED, self._on_source_selection_changed)
         self.sources_list.Bind(wx.EVT_LIST_ITEM_CHECKED, self._on_source_check_changed)
         self.sources_list.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._on_source_check_changed)
         self.move_up_btn.Bind(wx.EVT_BUTTON, lambda _e: self._on_move_source(-1))
@@ -589,6 +591,7 @@ class ManageSourcesDialog(wx.Dialog):
             target = select_index if (select_index is not None and 0 <= select_index < count) else 0
             self.sources_list.Select(target)
             self.sources_list.Focus(target)
+        self._update_source_buttons()
 
     def get_selected_source_index(self) -> int:
         return self.sources_list.GetFirstSelected()
@@ -598,6 +601,26 @@ class ManageSourcesDialog(wx.Dialog):
         if 0 <= idx < len(self.working_config.sources):
             return self.working_config.sources[idx]
         return None
+
+    def _update_source_buttons(self) -> None:
+        """Enable the buttons that act on the selected source only while a source is selected."""
+        has_selection = self.get_selected_source_index() != wx.NOT_FOUND
+        for btn in (
+            self.edit_source_btn,
+            self.move_up_btn,
+            self.move_down_btn,
+            self.remove_source_btn,
+            self.export_strings_btn,
+            self.edit_strings_btn,
+            self.learn_strings_btn,
+        ):
+            btn.Enable(has_selection)
+
+    def _on_source_selection_changed(self, event: wx.ListEvent) -> None:
+        """Keep the per-source buttons in step with the list selection."""
+        if not self._refreshing_sources:
+            self._update_source_buttons()
+        event.Skip()
 
     def _on_add_source(self, _event: wx.CommandEvent) -> None:
         """Add a source from a detected tray icon, or from a name and keyword typed by hand."""
