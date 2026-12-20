@@ -120,3 +120,8 @@ def test_extra_keywords_extend_the_rule_keywords() -> None:
     rule = SourceRule(id="nc", display_name="Nextcloud", keywords=["nextcloud"])
     assert rule.matches("Last sync was successful.") is False
     assert rule.matches("Last sync was successful.", extra_keywords=["last sync was successful"]) is True
+
+
+def test_unknown_state_is_labelled_status_unavailable_not_running() -> None:
+    """An app whose state we cannot tell must never be shown as if it were fine."""
+    assert SyncState.UNKNOWN.display_label == "Status unavailable"
