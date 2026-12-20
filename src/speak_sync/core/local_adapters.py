@@ -87,7 +87,10 @@ def parse_drivefs_log_tail(tail_text: str) -> str | None:
         return f"Google Drive - Syncing {op_queue} {noun}"
     if fetching:
         return "Google Drive - Checking for changes..."
-    return "Google Drive - Everything is up to date"
+    # On a machine with 58,000 logged activity blocks the queue and download counts
+    # never rose above zero, so an all zero block says nothing about whether Drive
+    # is idle. Report nothing rather than claiming it is up to date.
+    return None
 
 
 def get_default_onedrive_diagnostics_path() -> Path | None:
