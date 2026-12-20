@@ -82,7 +82,7 @@ def test_save_writes_the_chosen_phrases_and_applies_them(wx_app: wx.App, tmp_pat
         monitor.poll()
         _set(backend, BUSY)
         monitor.poll()
-        state = monitor.get_slot_status(1).state  # type: ignore[union-attr]
+        state = monitor.get_active_slots()[0].state
     finally:
         dlg.Destroy()
     data = json.loads((tmp_path / "strings" / "demo.json").read_text(encoding="utf-8"))

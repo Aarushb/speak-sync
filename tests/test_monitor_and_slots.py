@@ -50,12 +50,14 @@ def test_monitor_slot_assignment_and_queries() -> None:
 
     assert monitor.format_slot_announcement(1) == "Dropbox: Up to date"
     assert monitor.format_slot_announcement(2) == "Google Drive: Everything is up to date"
-    assert monitor.format_slot_announcement(3) == "Slot 3: No source assigned"
+    assert monitor.format_slot_announcement(3) == "OneDrive: Not running"
+    assert monitor.format_slot_announcement(99) == "Slot 99: No source assigned"
 
     summary = monitor.format_summary_announcement()
     assert "2 active sources." in summary
-    assert "Slot 1, Dropbox: Up to date." in summary
-    assert "Slot 2, Google Drive: Everything is up to date." in summary
+    assert "Dropbox: Up to date." in summary
+    assert "Google Drive: Everything is up to date." in summary
+    assert "Slot" not in summary
 
     unmonitored = monitor.get_unmonitored_icons()
     assert len(unmonitored) == 1
@@ -107,31 +109,46 @@ def test_monitor_transition_debouncing_and_active_transfer() -> None:
     assert monitor.has_active_transfer() is False
 
 
-def test_pinned_slot_reservation() -> None:
-    cfg = AppConfig(
+def _three_sources(**overrides: bool) -> AppConfig:
+    """Return a config with Dropbox, OneDrive and Resilio Sync in that order."""
+    return AppConfig(
         sources=[
-            SourceRule(id="dropbox", display_name="Dropbox", keywords=["dropbox"], enabled=True),
-            SourceRule(
-                id="onedrive",
-                display_name="OneDrive",
-                keywords=["onedrive"],
-                enabled=True,
-                pinned_slot=5,
-            ),
+            SourceRule(id="dropbox", display_name="Dropbox", keywords=["dropbox"], **overrides),
+            SourceRule(id="onedrive", display_name="OneDrive", keywords=["onedrive"]),
+            SourceRule(id="resilio_sync", display_name="Resilio Sync", keywords=["resilio"]),
         ]
     )
-    backend = StaticTrayBackend(
-        [
-            _make_icon("Dropbox - Up to date"),
-            _make_icon("OneDrive - Personal - Up to date"),
-        ]
-    )
-    monitor = TrayMonitorService(backend, cfg)
+
+
+def test_slot_is_the_row_position_even_when_earlier_apps_are_not_running() -> None:
+    """Hotkey 2 must keep reaching OneDrive when Dropbox is closed, so muscle memory holds."""
+    backend = StaticTrayBackend([_make_icon("OneDrive - Personal - Up to date")])
+    monitor = TrayMonitorService(backend, _three_sources())
     monitor.poll()
 
-    assert monitor.format_slot_announcement(1) == "Dropbox: Up to date"
-    assert monitor.format_slot_announcement(5) == "OneDrive: Personal - Up to date"
-    assert monitor.format_slot_announcement(2) == "Slot 2: No source assigned"
+    assert [(s.slot, s.source_id) for s in monitor.get_active_slots()] == [(2, "onedrive")]
+    assert monitor.format_slot_announcement(2) == "OneDrive: Personal - Up to date"
+    assert monitor.format_slot_announcement(1) == "Dropbox: Not running"
+    assert monitor.format_slot_announcement(3) == "Resilio Sync: Not running"
+
+
+def test_slot_announcement_says_when_the_source_is_disabled_or_missing() -> None:
+    backend = StaticTrayBackend([_make_icon("Dropbox - Up to date")])
+    monitor = TrayMonitorService(backend, _three_sources(enabled=False))
+    monitor.poll()
+
+    assert monitor.get_active_slots() == []
+    assert monitor.format_slot_announcement(1) == "Dropbox: Disabled"
+    assert monitor.format_slot_announcement(4) == "Slot 4: No source assigned"
+
+
+def test_moving_a_source_changes_its_slot() -> None:
+    cfg = _three_sources()
+    cfg.move_source("onedrive", -1)
+    monitor = TrayMonitorService(StaticTrayBackend([_make_icon("OneDrive - Up to date")]), cfg)
+    monitor.poll()
+
+    assert [(s.slot, s.source_id) for s in monitor.get_active_slots()] == [(1, "onedrive")]
 
 
 def test_monitor_uses_user_string_override(tmp_path) -> None:
@@ -163,9 +180,9 @@ def test_monitor_without_profiles_uses_shipped_strings() -> None:
     monitor = TrayMonitorService(backend, AppConfig())
     monitor.poll()
 
-    slot = monitor.get_slot_status(1)
-    assert slot is not None
-    assert slot.state == SyncState.IDLE
+    active = monitor.get_active_slots()
+    assert [s.source_id for s in active] == ["nextcloud"]
+    assert active[0].state == SyncState.IDLE
 
 
 def test_reload_profiles_picks_up_a_newly_written_user_file(tmp_path) -> None:
@@ -188,9 +205,9 @@ def test_on_demand_query_keeps_events_for_next_poll() -> None:
     monitor = TrayMonitorService(backend, AppConfig())
     monitor.poll()
 
-    # Dropbox finishes just before the user queries the OneDrive slot
+    # Dropbox finishes just before the user queries the OneDrive slot (row 3 in the default list)
     backend.set_items([_make_icon("Dropbox - Up to date"), _make_icon("OneDrive - Up to date")])
-    assert monitor.format_slot_announcement(2, refresh=True) == "OneDrive: Up to date"
+    assert monitor.format_slot_announcement(3, refresh=True) == "OneDrive: Up to date"
 
     events = monitor.poll()
     assert [(e.source_id, e.new_state) for e in events] == [("dropbox", SyncState.IDLE)]
