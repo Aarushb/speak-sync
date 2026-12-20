@@ -23,6 +23,8 @@ _VERSION_AFTER_APP_RE = re.compile(
     re.IGNORECASE,
 )
 
+_QUOTED_TEXT_RE = re.compile(r'"[^"\r\n]*"|\u201c[^\u201d\r\n]*\u201d')
+
 _ERROR_PHRASES: tuple[str, ...] = (
     "can't sync",
     "cannot sync",
@@ -163,12 +165,19 @@ def normalize_tooltip_text(
     return cleaned
 
 
+def strip_quoted_text(text: str) -> str:
+    """Remove quoted segments, which apps use for file names, so they never act as status words."""
+    return " ".join(_QUOTED_TEXT_RE.sub(" ", text).split())
+
+
 def classify_sync_state(tooltip_text: str) -> SyncState:
     """Classify normalized or raw tooltip text into a semantic SyncState."""
     if not tooltip_text or not tooltip_text.strip():
         return SyncState.UNKNOWN
 
-    lower = tooltip_text.lower()
+    # Dropbox and others print the file being transferred in quotes, and a file
+    # called "paused.txt" would otherwise flip the state.
+    lower = strip_quoted_text(tooltip_text).lower()
 
     if any(phrase in lower for phrase in _ERROR_PHRASES):
         return SyncState.ERROR
