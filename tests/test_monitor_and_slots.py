@@ -132,3 +132,37 @@ def test_pinned_slot_reservation() -> None:
     assert monitor.format_slot_announcement(1) == "Dropbox: Up to date"
     assert monitor.format_slot_announcement(5) == "OneDrive: Personal - Up to date"
     assert monitor.format_slot_announcement(2) == "Slot 2: No source assigned"
+
+
+def test_monitor_uses_user_string_override(tmp_path) -> None:
+    """A user file in the strings folder changes how a built-in app's tooltip is classified."""
+    import json
+
+    from speak_sync.core.profiles import load_default_profiles
+
+    (tmp_path / "dropbox.json").write_text(
+        json.dumps({"states": {"idle": ["all caught up"]}}), encoding="utf-8"
+    )
+    profiles, problems = load_default_profiles(tmp_path)
+    assert problems == []
+
+    backend = StaticTrayBackend([TrayIconItem("Dropbox 1.0 - All caught up", "Dropbox 1.0 - All caught up")])
+    monitor = TrayMonitorService(backend, AppConfig(), profiles)
+    monitor.poll()
+
+    slot = monitor.get_slot_status(1)
+    assert slot is not None
+    assert slot.state == SyncState.IDLE
+
+
+def test_monitor_without_profiles_uses_shipped_strings() -> None:
+    """The nextcloud idle phrase is only known through the shipped per app file."""
+    backend = StaticTrayBackend(
+        [TrayIconItem("Nextcloud - Last sync was successful.", "Nextcloud - Last sync was successful.")]
+    )
+    monitor = TrayMonitorService(backend, AppConfig())
+    monitor.poll()
+
+    slot = monitor.get_slot_status(1)
+    assert slot is not None
+    assert slot.state == SyncState.IDLE

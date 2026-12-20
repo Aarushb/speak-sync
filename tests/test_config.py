@@ -85,3 +85,10 @@ def test_app_config_corrupt_file_fallback(tmp_path: Path) -> None:
     loaded = AppConfig.load(config_file)
     assert loaded.enable_speech is True
     assert len(loaded.sources) >= 5
+
+
+def test_strings_dir_sits_next_to_the_config_file(tmp_path) -> None:
+    from speak_sync.config import get_strings_dir
+
+    assert get_strings_dir(tmp_path / "config.json") == tmp_path / "strings"
+    assert get_strings_dir().name == "strings"
