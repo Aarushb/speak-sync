@@ -72,11 +72,11 @@ def build_diagnostics_report(
         lines.append(f"  Slot {status.slot}: {status.display_name} ({status.location.display_label})")
         lines.append(f"    raw text: {_visible(status.raw_tooltip)}")
         lines.append(f"    cleaned text: {_visible(status.cleaned_tooltip)}")
-        lines.append(f"    state: {state.value}")
+        lines.append(f"    state: {state.display_label.lower()}")
         if layer:
             lines.append(f'    decided by: {layer}, phrase "{phrase}"')
         else:
-            lines.append("    decided by: nothing matched")
+            lines.append("    decided by: nothing matched, so the status is unavailable")
     lines.append("")
 
     others = monitor.get_unmonitored_icons()

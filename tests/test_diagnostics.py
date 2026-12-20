@@ -89,3 +89,12 @@ def test_diagnostics_report_with_nothing_running_still_reads_cleanly() -> None:
     report = build_diagnostics_report(monitor, version="1.0", platform_name="Test", problems=[])
     assert "No monitored sources" in report
     assert "No other tray icons" in report
+
+
+def test_report_says_the_status_is_unavailable_when_nothing_matched() -> None:
+    backend = StaticTrayBackend([TrayIconItem("Google Drive", "Google Drive")])
+    monitor = TrayMonitorService(backend, AppConfig())
+    monitor.poll()
+    report = build_diagnostics_report(monitor, version="1.0", platform_name="test", problems=[])
+    assert "state: status unavailable" in report
+    assert "decided by: nothing matched, so the status is unavailable" in report
