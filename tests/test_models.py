@@ -45,7 +45,6 @@ def test_source_rule_matching_and_serialization() -> None:
         display_name="Dropbox",
         keywords=["dropbox"],
         enabled=True,
-        pinned_slot=1,
         builtin=True,
     )
     assert rule.matches("Dropbox 274.4.4841\nUp to date") is True
@@ -61,7 +60,6 @@ def test_source_rule_matching_and_serialization() -> None:
     assert restored.display_name == "Dropbox"
     assert restored.keywords == ["dropbox"]
     assert restored.enabled is False
-    assert restored.pinned_slot == 1
     assert restored.builtin is True
 
 
@@ -71,11 +69,12 @@ def test_source_rule_from_dict_comma_string_keywords() -> None:
             "id": "syncthing",
             "display_name": "Syncthing",
             "keywords": "syncthing, synctrayzor",
-            "pinned_slot": "4",
+            "pinned_slot": "4",  # an old setting that is now ignored
         }
     )
     assert restored.keywords == ["syncthing", "synctrayzor"]
-    assert restored.pinned_slot == 4
+    assert not hasattr(restored, "pinned_slot")
+    assert "pinned_slot" not in restored.to_dict()
 
 
 def test_state_change_event_speech_filtering() -> None:

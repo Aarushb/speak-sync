@@ -158,17 +158,6 @@ class CustomSourceRuleDialog(wx.Dialog):
             value=", ".join(existing_rule.keywords) if existing_rule else "",
         )
 
-        slot_choices = ["Automatic (Next Available Slot)"] + [f"Slot {i}" for i in range(1, 10)]
-        _, self.slot_choice = helper.add_labeled_control(
-            "&Pinned Slot Number:",
-            wx.Choice,
-            choices=slot_choices,
-        )
-        if existing_rule and existing_rule.pinned_slot and 1 <= existing_rule.pinned_slot <= 9:
-            self.slot_choice.SetSelection(existing_rule.pinned_slot)
-        else:
-            self.slot_choice.SetSelection(0)
-
         btn_sizer = self.CreateButtonSizer(wx.OK | wx.CANCEL)
         if btn_sizer:
             helper.add_item(btn_sizer, flag=wx.ALIGN_RIGHT | wx.ALL, border=10)
@@ -185,8 +174,6 @@ class CustomSourceRuleDialog(wx.Dialog):
         keywords = [k.strip() for k in raw_kw.split(",") if k.strip()]
         if not display or not keywords:
             return None
-        sel = self.slot_choice.GetSelection()
-        pinned_slot = sel if (sel != wx.NOT_FOUND and sel >= 1) else None
         source_id = self._existing.id if self._existing else make_source_id(display)
         builtin = self._existing.builtin if self._existing else False
         enabled = self._existing.enabled if self._existing else True
@@ -195,6 +182,5 @@ class CustomSourceRuleDialog(wx.Dialog):
             display_name=display,
             keywords=keywords,
             enabled=enabled,
-            pinned_slot=pinned_slot,
             builtin=builtin,
         )

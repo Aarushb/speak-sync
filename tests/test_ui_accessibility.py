@@ -296,7 +296,6 @@ def test_custom_source_rule_dialog_live_uia_tree(wx_app: wx.App) -> None:
             [
                 (UIA_EDIT, "Source Display Name"),
                 (UIA_EDIT, "Matching Keywords (comma-separated)"),
-                (UIA_COMBOBOX, "Pinned Slot Number"),
                 (UIA_BUTTON, "OK"),
                 (UIA_BUTTON, "Cancel"),
             ],

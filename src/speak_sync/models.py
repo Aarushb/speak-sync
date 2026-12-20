@@ -114,7 +114,6 @@ class SourceRule:
     display_name: str
     keywords: list[str]
     enabled: bool = True
-    pinned_slot: int | None = None
     builtin: bool = False
 
     def matches(
@@ -135,7 +134,6 @@ class SourceRule:
             "display_name": self.display_name,
             "keywords": list(self.keywords),
             "enabled": self.enabled,
-            "pinned_slot": self.pinned_slot,
             "builtin": self.builtin,
         }
 
@@ -146,14 +144,11 @@ class SourceRule:
             keywords = [k.strip() for k in raw_keywords.split(",") if k.strip()]
         else:
             keywords = [str(k).strip() for k in raw_keywords if str(k).strip()]
-        pinned = data.get("pinned_slot")
-        pinned_int = int(pinned) if isinstance(pinned, (int, str)) and str(pinned).isdigit() else None
         return cls(
             id=str(data.get("id", "")).strip() or "custom_source",
             display_name=str(data.get("display_name", "Custom Source")).strip(),
             keywords=keywords or [str(data.get("display_name", "custom")).lower()],
             enabled=bool(data.get("enabled", True)),
-            pinned_slot=pinned_int,
             builtin=bool(data.get("builtin", False)),
         )
 

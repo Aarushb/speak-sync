@@ -52,13 +52,11 @@ def test_custom_source_rule_dialog(wx_app: wx.App) -> None:
     try:
         dlg.name_input.SetValue("Seafile")
         dlg.keywords_input.SetValue("seafile, seadrive")
-        dlg.slot_choice.SetSelection(4)  # Slot 4
         rule = dlg.get_rule()
         assert rule is not None
         assert rule.id == "seafile"
         assert rule.display_name == "Seafile"
         assert rule.keywords == ["seafile", "seadrive"]
-        assert rule.pinned_slot == 4
     finally:
         dlg.Destroy()
 
