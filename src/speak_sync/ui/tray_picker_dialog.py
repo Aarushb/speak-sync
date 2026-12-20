@@ -101,7 +101,17 @@ class DetectTrayIconsDialog(wx.Dialog):
         self.SetSize(wx.Size(max(cur_size.width, min_size.width), max(cur_size.height, min_size.height)))
         self.SetMinSize(self.GetSize())
         self.icon_list.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_item_selected)
+        self.Bind(wx.EVT_BUTTON, self._on_ok, id=wx.ID_OK)
         self._populate_list()
+
+    def _on_ok(self, event: wx.CommandEvent) -> None:
+        """Keep the dialog open and say what is missing instead of closing without adding anything."""
+        if self.get_created_rule() is not None:
+            event.Skip()
+            return
+        empty = self.name_input if not self.name_input.GetValue().strip() else self.keyword_input
+        wx.MessageBox("Enter both a display name and a keyword.", "SpeakSync", wx.OK | wx.ICON_INFORMATION, self)
+        empty.SetFocus()
 
     def _populate_list(self) -> None:
         self.icon_list.DeleteAllItems()
@@ -178,6 +188,16 @@ class CustomSourceRuleDialog(wx.Dialog):
         cur_size = self.GetSize()
         self.SetSize(wx.Size(max(cur_size.width, min_size.width), max(cur_size.height, min_size.height)))
         self.SetMinSize(self.GetSize())
+        self.Bind(wx.EVT_BUTTON, self._on_ok, id=wx.ID_OK)
+
+    def _on_ok(self, event: wx.CommandEvent) -> None:
+        """Keep the dialog open and say what is missing instead of closing without saving anything."""
+        if self.get_rule() is not None:
+            event.Skip()
+            return
+        empty = self.name_input if not self.name_input.GetValue().strip() else self.keywords_input
+        wx.MessageBox("Enter both a display name and at least one keyword.", "SpeakSync", wx.OK | wx.ICON_INFORMATION, self)
+        empty.SetFocus()
 
     def get_rule(self) -> SourceRule | None:
         display = self.name_input.GetValue().strip()
