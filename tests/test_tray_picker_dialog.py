@@ -72,3 +72,44 @@ def test_editing_disabled_source_keeps_it_disabled(wx_app: wx.App) -> None:
         assert rule.enabled is False
     finally:
         dlg.Destroy()
+
+
+def _press_ok(dlg: wx.Dialog) -> bool:
+    """Send the OK button event and return True if the dialog let it through to close."""
+    event = wx.CommandEvent(wx.wxEVT_BUTTON, wx.ID_OK)
+    event.SetEventObject(dlg)
+    dlg._on_ok(event)
+    return event.GetSkipped()
+
+
+def test_add_dialog_refuses_to_close_without_a_name_and_keyword(wx_app: wx.App, monkeypatch) -> None:
+    messages: list[str] = []
+    monkeypatch.setattr(wx, "MessageBox", lambda text, *_a, **_k: messages.append(text))
+    dlg = DetectTrayIconsDialog(None, [])
+    try:
+        assert _press_ok(dlg) is False
+        assert messages == ["Enter both a display name and a keyword."]
+
+        dlg.name_input.SetValue("Test App")
+        assert _press_ok(dlg) is False
+        assert dlg.FindFocus() is dlg.keyword_input
+
+        dlg.keyword_input.SetValue("testapp")
+        assert _press_ok(dlg) is True
+        assert dlg.get_created_rule().display_name == "Test App"  # type: ignore[union-attr]
+    finally:
+        dlg.Destroy()
+
+
+def test_edit_dialog_refuses_to_close_without_a_keyword(wx_app: wx.App, monkeypatch) -> None:
+    messages: list[str] = []
+    monkeypatch.setattr(wx, "MessageBox", lambda text, *_a, **_k: messages.append(text))
+    dlg = CustomSourceRuleDialog(None, existing_rule=SourceRule(id="x", display_name="X", keywords=["x"]))
+    try:
+        dlg.keywords_input.SetValue("")
+        assert _press_ok(dlg) is False
+        assert messages == ["Enter both a display name and at least one keyword."]
+        dlg.keywords_input.SetValue("x, y")
+        assert _press_ok(dlg) is True
+    finally:
+        dlg.Destroy()
