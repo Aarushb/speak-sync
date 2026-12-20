@@ -45,13 +45,11 @@ def test_manage_sources_dialog_population_and_apply(wx_app: wx.App) -> None:
         assert dlg.notebook.GetPageCount() == 4
         assert dlg.sources_list.GetItemCount() == len(cfg.sources)
         assert dlg.sources_list.GetItemCount() >= 2
-        assert dlg.sources_list.GetItemText(0, 0) == "Slot 1"
-        assert dlg.sources_list.GetItemText(0, 1) == "Dropbox"
-        assert "Visible Tray" in dlg.sources_list.GetItemText(0, 3)
+        assert dlg.sources_list.GetItemText(0, 0) == "Dropbox"
+        assert "Visible Tray" in dlg.sources_list.GetItemText(0, 2)
 
-        assert dlg.sources_list.GetItemText(1, 0) == "Slot 2"
-        assert dlg.sources_list.GetItemText(1, 1) == "Google Drive"
-        assert "Hidden Tray" in dlg.sources_list.GetItemText(1, 3)
+        assert dlg.sources_list.GetItemText(1, 0) == "Google Drive"
+        assert "Hidden Tray" in dlg.sources_list.GetItemText(1, 2)
 
         # Activity log should have recorded the two initial appearances
         assert dlg.activity_list.GetItemCount() == 2

@@ -115,10 +115,10 @@ class ManageSourcesDialog(wx.Dialog):
         # Each row has a check box that turns the source on or off, so a screen reader says "checked".
         self.sources_list.EnableCheckBoxes(True)
         self._refreshing_sources = False
-        self.sources_list.InsertColumn(0, "Slot", width=panel.FromDIP(70))
-        self.sources_list.InsertColumn(1, "Source Name", width=panel.FromDIP(135))
-        self.sources_list.InsertColumn(2, "Keywords", width=panel.FromDIP(165))
-        self.sources_list.InsertColumn(3, "Live Tray Status", width=panel.FromDIP(400))
+        # A source's row number is its hotkey number, so there is no separate slot column.
+        self.sources_list.InsertColumn(0, "Source Name", width=panel.FromDIP(170))
+        self.sources_list.InsertColumn(1, "Keywords", width=panel.FromDIP(165))
+        self.sources_list.InsertColumn(2, "Live Tray Status", width=panel.FromDIP(440))
         self.sources_list.SetMinSize(panel.FromDIP(wx.Size(840, 210)))
 
         btn_row1 = wx.BoxSizer(wx.HORIZONTAL)
@@ -576,19 +576,13 @@ class ManageSourcesDialog(wx.Dialog):
         for idx, rule in enumerate(self.working_config.sources):
             live = active_by_id.get(rule.id)
             if live is not None:
-                slot_text = f"Slot {live.slot}"
                 status_text = f"{live.spoken_text} ({live.location.display_label})"
-            elif rule.pinned_slot is not None:
-                slot_text = f"Pin {rule.pinned_slot}"
-                status_text = "Not currently in tray"
             else:
-                slot_text = f"#{idx + 1}"
                 status_text = "Not currently in tray"
 
-            row = self.sources_list.InsertItem(idx, slot_text)
-            self.sources_list.SetItem(row, 1, rule.display_name)
-            self.sources_list.SetItem(row, 2, ", ".join(rule.keywords))
-            self.sources_list.SetItem(row, 3, status_text)
+            row = self.sources_list.InsertItem(idx, rule.display_name)
+            self.sources_list.SetItem(row, 1, ", ".join(rule.keywords))
+            self.sources_list.SetItem(row, 2, status_text)
             self.sources_list.CheckItem(row, rule.enabled)
         self._refreshing_sources = False
 
