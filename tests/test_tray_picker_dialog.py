@@ -36,7 +36,15 @@ def test_detect_tray_icons_dialog(wx_app: wx.App) -> None:
     ]
     dlg = DetectTrayIconsDialog(None, icons)
     try:
-        assert dlg.icon_list.GetItemCount() == 2
+        # The first row is the custom source entry, then one row per detected icon
+        assert dlg.icon_list.GetItemCount() == 3
+        assert dlg.icon_list.GetItemText(0) == "Custom source: type your own name and keyword"
+        assert dlg.icon_list.GetFirstSelected() == 0
+        assert dlg.name_input.GetValue() == ""
+        assert dlg.keyword_input.GetValue() == ""
+
+        dlg.icon_list.Select(1)
+        wx.SafeYield()
         assert dlg.name_input.GetValue() == "pCloud Drive"
         assert dlg.keyword_input.GetValue() == "pcloud drive"
         rule = dlg.get_created_rule()
@@ -111,5 +119,28 @@ def test_edit_dialog_refuses_to_close_without_a_keyword(wx_app: wx.App, monkeypa
         assert messages == ["Enter both a display name and at least one keyword."]
         dlg.keywords_input.SetValue("x, y")
         assert _press_ok(dlg) is True
+    finally:
+        dlg.Destroy()
+
+
+def test_custom_row_clears_the_fields_and_typed_text_survives_a_refresh(wx_app: wx.App) -> None:
+    icons = [TrayIconItem("Box Drive - Synced", "Box Drive - Synced", location=TrayLocation.VISIBLE)]
+    dlg = DetectTrayIconsDialog(None, icons, rescan_callback=lambda: icons)
+    try:
+        dlg.icon_list.Select(1)
+        wx.SafeYield()
+        assert dlg.name_input.GetValue() == "Box Drive"
+
+        # Going back to the custom row empties the boxes so nothing has to be deleted first
+        dlg.icon_list.Select(0)
+        wx.SafeYield()
+        assert (dlg.name_input.GetValue(), dlg.keyword_input.GetValue()) == ("", "")
+
+        dlg.name_input.SetValue("Seafile")
+        dlg.keyword_input.SetValue("seafile")
+        dlg._on_refresh(wx.CommandEvent())
+        wx.SafeYield()
+        assert (dlg.name_input.GetValue(), dlg.keyword_input.GetValue()) == ("Seafile", "seafile")
+        assert dlg.get_created_rule().id == "seafile"  # type: ignore[union-attr]
     finally:
         dlg.Destroy()
