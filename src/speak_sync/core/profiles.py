@@ -63,14 +63,19 @@ class StringProfile:
     replace: bool = False
     keywords: list[str] = field(default_factory=list)
 
-    def match(self, text: str) -> SyncState | None:
-        """Return the highest priority state with a phrase found in the text, or None."""
+    def find(self, text: str) -> tuple[SyncState, str] | None:
+        """Return the highest priority state and the phrase that matched, or None."""
         lower = text.lower()
         for state in STATE_PRIORITY:
             for entry in self.states.get(state, ()):
                 if entry.text.lower() in lower:
-                    return state
+                    return state, entry.text
         return None
+
+    def match(self, text: str) -> SyncState | None:
+        """Return the highest priority state with a phrase found in the text, or None."""
+        found = self.find(text)
+        return found[0] if found else None
 
 
 def _parse_entry(raw: Any) -> StringEntry | None:
@@ -205,17 +210,29 @@ class ProfileSet:
                 keywords.extend(layer.keywords)
         return keywords
 
-    def classify(self, text: str, source_id: str) -> SyncState:
-        """Classify a tooltip for a source. The first layer that recognises it decides."""
+    def layer_name(self, layer: StringProfile, source_id: str) -> str:
+        """Return a plain name for where a profile layer came from."""
+        if layer.id == GENERIC_ID and layer is self._generic:
+            return "generic"
+        if layer is self._user.get(source_id):
+            return "your file"
+        return "built-in"
+
+    def explain(self, text: str, source_id: str) -> tuple[SyncState, str, str]:
+        """Return the state, the layer name and the phrase that decided, or UNKNOWN with blanks."""
         if not text or not text.strip():
-            return SyncState.UNKNOWN
+            return SyncState.UNKNOWN, "", ""
         # File names appear in quotes and must never be read as status words.
         cleaned = strip_quoted_text(text)
         for layer in self.layers_for(source_id):
-            state = layer.match(cleaned)
-            if state is not None:
-                return state
-        return SyncState.UNKNOWN
+            found = layer.find(cleaned)
+            if found is not None:
+                return found[0], self.layer_name(layer, source_id), found[1]
+        return SyncState.UNKNOWN, "", ""
+
+    def classify(self, text: str, source_id: str) -> SyncState:
+        """Classify a tooltip for a source. The first layer that recognises it decides."""
+        return self.explain(text, source_id)[0]
 
 
 @lru_cache(maxsize=1)
