@@ -126,6 +126,23 @@ def run_cli_one_shot(
     return 0
 
 
+def bind_close_requests(app, host_frame, shutdown) -> None:
+    """Make the app exit when Windows asks it to close.
+
+    The installer uses the Windows Restart Manager to close a running copy before an update. It sends
+    close and session end requests to the app's windows, and the hidden host frame ignored them, so
+    Setup waited half a minute and then showed an error dialog.
+    """
+    import wx
+
+    def on_request(event) -> None:
+        shutdown()
+
+    host_frame.Bind(wx.EVT_CLOSE, on_request)
+    host_frame.Bind(wx.EVT_END_SESSION, on_request)
+    app.Bind(wx.EVT_END_SESSION, on_request)
+
+
 def create_host_frame():
     """Create the hidden top-level frame that keeps the wx main loop running with no visible windows.
 
@@ -177,6 +194,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         controller = SpeakSyncController(config_path=args.config)
+        bind_close_requests(app, host_frame, controller.shutdown)
         if args.manage:
             wx.CallAfter(controller.open_manage_dialog)
         app.MainLoop()

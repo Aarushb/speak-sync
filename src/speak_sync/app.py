@@ -83,6 +83,7 @@ class SpeakSyncController(wx.EvtHandler):
         self.tray_icon: SpeakSyncTrayIcon | None = None
         self._poll_timer: wx.Timer | None = None
         self._manage_dialog_open: bool = False
+        self._shut_down: bool = False
         self._shortcuts_dialog_open: bool = False
         self._update_dialog_open: bool = False
         self._is_polling: bool = False
@@ -407,6 +408,9 @@ class SpeakSyncController(wx.EvtHandler):
 
     def shutdown(self) -> None:
         """Stop timers, unregister hotkeys, remove tray icon, and exit main loop."""
+        if self._shut_down:
+            return
+        self._shut_down = True
         if self._poll_timer is not None and self._poll_timer.IsRunning():
             self._poll_timer.Stop()
         self._poll_timer = None
