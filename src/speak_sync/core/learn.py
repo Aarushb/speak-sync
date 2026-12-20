@@ -9,9 +9,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from speak_sync.backends.base import TrayBackend
+from speak_sync.core.classifier import deduplicate_win11_prefix
+from speak_sync.core.monitor import match_icons_to_rules
 from speak_sync.core.pastecleaner import clean_pasted_status
 from speak_sync.core.profiles import ProfileSet
-from speak_sync.models import SyncState
+from speak_sync.models import SourceRule, SyncState
+
+
+def read_source_tooltip(backend: TrayBackend, rule: SourceRule, profiles: ProfileSet) -> str | None:
+    """Return the app's current tooltip text with its line breaks, or None if its icon is not found."""
+    pairs, _ = match_icons_to_rules(backend.get_tray_icons(), [rule], profiles=profiles)
+    if not pairs:
+        return None
+    return deduplicate_win11_prefix(pairs[0][1].raw_tooltip)
 
 
 @dataclass(frozen=True)
