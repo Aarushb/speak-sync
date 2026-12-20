@@ -205,9 +205,9 @@ class UpdateDialog(wx.Dialog):
             self._on_failure("Could not apply update automatically. Please install manually.")
             return
 
-        if self.on_restart_callback:
-            self.on_restart_callback()
         self.EndModal(wx.ID_OK)
+        if self.on_restart_callback:
+            wx.CallAfter(self.on_restart_callback)
 
     def _on_failure(self, error_message: str) -> None:
         self.btn_install.Enable()
@@ -218,7 +218,7 @@ class UpdateDialog(wx.Dialog):
         err_text = f"Update failed: {error_message}\nYou can download and install manually using the button below."
         self.status_label.SetLabel(err_text)
         if self.speech:
-            self.speech.output(f"Update failed: {error_message}. Opening download page.", interrupt=True)
+            self.speech.output(f"Update failed: {error_message} Use Open Download Page to install manually.", interrupt=True)
         self.btn_web.SetFocus()
 
     def _on_web_click(self, _event: wx.CommandEvent) -> None:

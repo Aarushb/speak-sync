@@ -7,7 +7,9 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+import pytest
 
 from speak_sync.config import AppConfig
 from speak_sync.services.audio import AudioCueService, resolve_cue_file
@@ -93,3 +95,19 @@ def test_audio_cue_loop_disabled_and_sounds_disabled() -> None:
     played_files.clear()
     assert audio.update_sync_activity(True, now=10.0) is None
     assert played_files == []
+
+
+def test_soundobj_is_not_loaded_without_output_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    from speak_sync.services import audio
+
+    fake_soundobj = object()
+    monkeypatch.setitem(sys.modules, "soundobj", fake_soundobj)
+    monkeypatch.setattr(audio, "_SOUNDOBJ_INITIALIZED", False)
+    monkeypatch.setattr(audio, "_SOUNDOBJ_MODULE", None)
+
+    monkeypatch.setattr(audio, "_has_output_device", lambda: False)
+    assert audio._get_soundobj() is None
+
+    # A device connected later must be picked up
+    monkeypatch.setattr(audio, "_has_output_device", lambda: True)
+    assert audio._get_soundobj() is fake_soundobj

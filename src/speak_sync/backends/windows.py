@@ -96,11 +96,16 @@ def _get_user32() -> ctypes.WinDLL | None:
     return user32
 
 
+_thread_desktop = threading.local()
+
+
 def ensure_default_desktop() -> bool:
     """Attach the current thread to the interactive Default desktop before any Win32 GUI call."""
     user32 = _get_user32()
     if user32 is None:
         return False
+    if getattr(_thread_desktop, "attached", False):
+        return bool(user32.FindWindowW(SHELL_TRAY_CLASS, None))
     try:
         user32.OpenDesktopW.argtypes = [
             wintypes.LPCWSTR,
@@ -111,9 +116,15 @@ def ensure_default_desktop() -> bool:
         user32.OpenDesktopW.restype = wintypes.HANDLE
         user32.SetThreadDesktop.argtypes = [wintypes.HANDLE]
         user32.SetThreadDesktop.restype = wintypes.BOOL
+        user32.CloseDesktop.argtypes = [wintypes.HANDLE]
+        user32.CloseDesktop.restype = wintypes.BOOL
         hdesk = user32.OpenDesktopW("Default", 0, False, _GENERIC_ALL)
         if hdesk:
-            user32.SetThreadDesktop(hdesk)
+            # Attach once per thread so polling does not leak handles
+            if user32.SetThreadDesktop(hdesk):
+                _thread_desktop.attached = True
+            else:
+                user32.CloseDesktop(hdesk)
     except Exception as exc:
         logger.debug("ensure_default_desktop fallback failed: %s", exc)
     return bool(user32.FindWindowW(SHELL_TRAY_CLASS, None))

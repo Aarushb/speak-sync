@@ -117,3 +117,9 @@ def test_classify_sync_state_across_providers(tooltip: str, expected_state: Sync
 def test_quoted_file_names_do_not_change_state(tooltip: str, expected: SyncState) -> None:
     """File names inside quotes must not be read as status words."""
     assert classify_sync_state(tooltip) == expected
+
+
+def test_downloading_and_uploading_are_not_indexing() -> None:
+    assert classify_sync_state("Dropbox - Downloading...") == SyncState.SYNCING
+    assert classify_sync_state("Dropbox - Uploading...") == SyncState.SYNCING
+    assert classify_sync_state("Dropbox - Loading...") == SyncState.INDEXING

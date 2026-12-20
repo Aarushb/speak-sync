@@ -181,3 +181,17 @@ def test_reload_profiles_picks_up_a_newly_written_user_file(tmp_path) -> None:
     assert monitor.reload_profiles(tmp_path) == []
     monitor.poll()
     assert monitor.get_slot_status(1).state == SyncState.IDLE  # type: ignore[union-attr]
+
+
+def test_on_demand_query_keeps_events_for_next_poll() -> None:
+    backend = StaticTrayBackend([_make_icon("Dropbox - Syncing"), _make_icon("OneDrive - Up to date")])
+    monitor = TrayMonitorService(backend, AppConfig())
+    monitor.poll()
+
+    # Dropbox finishes just before the user queries the OneDrive slot
+    backend.set_items([_make_icon("Dropbox - Up to date"), _make_icon("OneDrive - Up to date")])
+    assert monitor.format_slot_announcement(2, refresh=True) == "OneDrive: Up to date"
+
+    events = monitor.poll()
+    assert [(e.source_id, e.new_state) for e in events] == [("dropbox", SyncState.IDLE)]
+    assert monitor.poll() == []

@@ -131,6 +131,19 @@ def test_download_update_asset(tmp_path: Path) -> None:
         assert len(progress_calls) > 0
 
 
+def test_download_update_asset_rejects_truncated_file(tmp_path: Path) -> None:
+    target_file = tmp_path / "truncated.exe"
+
+    mock_resp = MagicMock()
+    mock_resp.headers = {"Content-Length": "100"}
+    mock_resp.read.side_effect = [b"only part of it", b""]
+    mock_resp.__enter__.return_value = mock_resp
+
+    with patch("urllib.request.urlopen", return_value=mock_resp):
+        assert download_update_asset("https://example.com/setup.exe", target_file) is False
+    assert not target_file.exists()
+
+
 def test_apply_installer_update(tmp_path: Path) -> None:
     fake_installer = tmp_path / "setup.exe"
     fake_installer.write_bytes(b"mock setup")
@@ -140,7 +153,7 @@ def test_apply_installer_update(tmp_path: Path) -> None:
         mock_popen.assert_called_once()
         args = mock_popen.call_args[0][0]
         assert "/SILENT" in args
-        assert "/RESTARTAPPLICATIONS" in args
+        assert "/CLOSEAPPLICATIONS" in args
 
 
 def test_apply_portable_update(tmp_path: Path) -> None:
@@ -160,6 +173,13 @@ def test_apply_portable_update(tmp_path: Path) -> None:
         call_args = mock_popen.call_args[0][0]
         assert call_args[0] == "cmd.exe"
         assert call_args[1] == "/c"
+
+    # Needs a hidden console, and UTF-8 for paths such as C:/Users/Søren
+    assert mock_popen.call_args[1]["creationflags"] == 0x08000000
+    script = Path(call_args[2])
+    lines = script.read_text(encoding="utf-8").splitlines()
+    assert lines.index("chcp 65001 >nul") < next(i for i, l in enumerate(lines) if "TARGET=" in l)
+    script.unlink()
 
 
 def test_update_dialog_ui(wx_app: wx.App) -> None:

@@ -58,6 +58,53 @@ def parse_utf16_buffer(raw_bytes: bytes) -> str:
     return text.strip()
 
 
+def _load_win32_dlls() -> tuple[ctypes.WinDLL, ctypes.WinDLL]:
+    """Load user32 and kernel32 with 64-bit safe prototypes.
+
+    By default ctypes truncates pointers such as the remote buffer address to 32 bits.
+    """
+    user32 = ctypes.WinDLL("user32")
+    user32.SendMessageW.argtypes = [
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+    ]
+    user32.SendMessageW.restype = wintypes.LPARAM
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, wintypes.LPDWORD]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.VirtualAllocEx.argtypes = [
+        wintypes.HANDLE,
+        wintypes.LPVOID,
+        ctypes.c_size_t,
+        wintypes.DWORD,
+        wintypes.DWORD,
+    ]
+    kernel32.VirtualAllocEx.restype = wintypes.LPVOID
+    kernel32.VirtualFreeEx.argtypes = [
+        wintypes.HANDLE,
+        wintypes.LPVOID,
+        ctypes.c_size_t,
+        wintypes.DWORD,
+    ]
+    kernel32.VirtualFreeEx.restype = wintypes.BOOL
+    kernel32.ReadProcessMemory.argtypes = [
+        wintypes.HANDLE,
+        wintypes.LPCVOID,
+        wintypes.LPVOID,
+        ctypes.c_size_t,
+        ctypes.POINTER(ctypes.c_size_t),
+    ]
+    kernel32.ReadProcessMemory.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    return user32, kernel32
+
+
 def read_toolbar_tray_icons(
     toolbar_hwnd: int,
     location: TrayLocation,
@@ -68,8 +115,7 @@ def read_toolbar_tray_icons(
     if sys.platform != "win32" or not toolbar_hwnd:
         return []
 
-    user32 = ctypes.windll.user32
-    kernel32 = ctypes.windll.kernel32
+    user32, kernel32 = _load_win32_dlls()
 
     count = int(user32.SendMessageW(toolbar_hwnd, TB_BUTTONCOUNT, 0, 0))
     if count <= 0 or count > 256:

@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller build specification for SpeakSync on Windows."""
 
+import importlib.util
 import sys
 from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
@@ -17,7 +18,11 @@ datas = [
     (str(project_root / "src" / "speak_sync" / "data"), "speak_sync/data"),
 ] + prism_datas + wx_datas
 
-binaries = prism_binaries + wx_binaries
+# collect_all misses Prism's cffi module, so add it explicitly
+prism_native = Path(importlib.util.find_spec("prism").origin).parent / "_native"
+prism_cffi = [(str(p), "prism/_native") for p in prism_native.glob("_prism_cffi*.pyd")]
+
+binaries = prism_binaries + prism_cffi + wx_binaries
 
 try:
     import comtypes.client
@@ -28,6 +33,7 @@ except Exception:
 hiddenimports = [
     "soundobj",
     "_c_miniaudio",
+    "_cffi_backend",
     "prism",
     "prism._native",
     "prism.common",

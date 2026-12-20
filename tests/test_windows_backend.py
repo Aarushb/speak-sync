@@ -8,7 +8,9 @@
 from __future__ import annotations
 
 import sys
+import threading
 import time
+from unittest.mock import MagicMock
 import pytest
 
 from speak_sync.backends.windows import (
@@ -191,3 +193,20 @@ def test_visible_tray_icons_nested_below_taskbar_frame_are_found(monkeypatch: py
     assert len(items) == 1
     assert items[0].location == TrayLocation.VISIBLE
     assert items[0].cleaned_tooltip.startswith("Dropbox 283.4.6250")
+
+
+def test_ensure_default_desktop_does_not_leak_handles(monkeypatch: pytest.MonkeyPatch) -> None:
+    from speak_sync.backends import windows
+
+    handles: list[int] = []
+    user32 = MagicMock()
+    user32.OpenDesktopW.side_effect = lambda *_a: handles.append(1) or 1
+    user32.CloseDesktop.side_effect = lambda *_a: handles.pop()
+    monkeypatch.setattr(windows, "_get_user32", lambda: user32)
+
+    for attached in (0, 1):
+        monkeypatch.setattr(windows, "_thread_desktop", threading.local())
+        user32.SetThreadDesktop.return_value = attached
+        for _ in range(5):
+            ensure_default_desktop()
+        assert len(handles) == attached

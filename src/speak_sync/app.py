@@ -16,8 +16,8 @@ import wx
 from speak_sync import __version__
 from speak_sync.backends import TrayBackend, create_tray_backend
 from speak_sync.config import AppConfig, get_strings_dir
+from speak_sync.core.autostart import is_autostart_enabled, set_autostart_enabled
 from speak_sync.core.profiles import load_default_profiles
-from speak_sync.core.autostart import set_autostart_enabled
 from speak_sync.core.monitor import TrayMonitorService
 from speak_sync.services.audio import AudioCueService
 from speak_sync.services.hotkey import GlobalHotkeyService
@@ -250,6 +250,8 @@ class SpeakSyncController(wx.EvtHandler):
         self._manage_dialog_open = True
         if self._poll_timer is not None and self._poll_timer.IsRunning():
             self._poll_timer.Stop()
+        # The installer and Task Manager can change this outside the app
+        self.config.run_on_startup = is_autostart_enabled()
         try:
             dlg = ManageSourcesDialog(
                 None,
@@ -306,7 +308,10 @@ class SpeakSyncController(wx.EvtHandler):
         try:
             info = check_for_updates(current_version=__version__)
             if info is not None and info.is_newer:
-                wx.CallAfter(self._on_update_detected, info)
+                # Announce each new version only once
+                known = self.latest_update_info
+                if known is None or known.version != info.version:
+                    wx.CallAfter(self._on_update_detected, info)
         except Exception as exc:
             logger.debug("Background update check failed: %s", exc)
         finally:
@@ -404,6 +409,7 @@ class SpeakSyncController(wx.EvtHandler):
         """Stop timers, unregister hotkeys, remove tray icon, and exit main loop."""
         if self._poll_timer is not None and self._poll_timer.IsRunning():
             self._poll_timer.Stop()
+        self._poll_timer = None
         self.hotkeys.stop()
         self.audio.reset()
         if self.tray_icon is not None:
@@ -414,6 +420,21 @@ class SpeakSyncController(wx.EvtHandler):
                 pass
             self.tray_icon = None
         self.backend.close()
+        self._exit_main_loop()
+
+    def _exit_main_loop(self) -> None:
+        """Close any open modal dialogs, then exit the main loop.
+
+        wx ignores ExitMainLoop while a modal dialog is open.
+        """
         app = wx.App.Get()
-        if app is not None and app.IsMainLoopRunning():
-            app.ExitMainLoop()
+        if app is None or not app.IsMainLoopRunning():
+            return
+        modal_dialogs = [
+            w for w in wx.GetTopLevelWindows() if isinstance(w, wx.Dialog) and w.IsModal()
+        ]
+        if modal_dialogs:
+            modal_dialogs[-1].EndModal(wx.ID_CANCEL)
+            wx.CallLater(50, self._exit_main_loop)
+            return
+        app.ExitMainLoop()
