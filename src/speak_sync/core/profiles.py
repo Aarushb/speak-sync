@@ -134,6 +134,22 @@ def load_profiles_dir(directory: Path) -> tuple[dict[str, StringProfile], list[s
     return profiles, problems
 
 
+def builtin_strings_dir() -> Path:
+    """Return the folder holding the profile files that ship with the app."""
+    return Path(__file__).resolve().parent.parent / "data" / "strings"
+
+
+def load_default_profiles(user_dir: Path | None = None) -> tuple[ProfileSet, list[str]]:
+    """Load the shipped profiles and the user's overrides into one layered set."""
+    builtin, problems = load_profiles_dir(builtin_strings_dir())
+    generic = builtin.pop(GENERIC_ID, StringProfile(id=GENERIC_ID))
+    user: dict[str, StringProfile] = {}
+    if user_dir is not None:
+        user, user_problems = load_user_profiles(user_dir)
+        problems.extend(user_problems)
+    return ProfileSet(builtin=builtin, generic=generic, user=user), problems
+
+
 def load_user_profiles(directory: Path) -> tuple[dict[str, StringProfile], list[str]]:
     """Load the user's override profiles from the config strings folder."""
     return load_profiles_dir(directory)
