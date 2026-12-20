@@ -110,12 +110,12 @@ def format_spoken_status(display_name: str, cleaned_tooltip: str) -> str:
     lower_tip = cleaned_tooltip.lower()
     lower_name = display_name.lower()
     if lower_tip == lower_name:
-        return f"{display_name}: Running"
+        return f"{display_name}: Status unavailable"
 
     if lower_tip.startswith(lower_name):
         suffix = cleaned_tooltip[len(display_name) :].lstrip(" -:\t")
         if suffix:
             return f"{display_name}: {suffix}"
-        return f"{display_name}: Running"
+        return f"{display_name}: Status unavailable"
 
     return f"{display_name}: {cleaned_tooltip}"

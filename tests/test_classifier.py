@@ -65,7 +65,7 @@ def test_format_spoken_status_strips_build_numbers() -> None:
     assert format_spoken_status("Google Drive", gdrive) == "Google Drive: Syncing 3 of 10"
 
     bare = "Resilio Sync"
-    assert format_spoken_status("Resilio Sync", bare) == "Resilio Sync: Running"
+    assert format_spoken_status("Resilio Sync", bare) == "Resilio Sync: Status unavailable"
 
 
 @pytest.mark.parametrize(
