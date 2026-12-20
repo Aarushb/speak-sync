@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "dropbox",
+  "notes": "Tooltip is 'Dropbox <version>', a line break, a status, then optionally 'You have N unread notifications'. Captured live on Dropbox 283.4.6250 (Windows 11).",
+  "states": {
+    "idle": [
+      {
+        "text": "Up to date",
+        "source": "observed",
+        "verified": true
+      }
+    ],
+    "syncing": [
+      {
+        "text": "Uploading",
+        "source": "observed",
+        "verified": true
+      },
+      {
+        "text": "Downloading",
+        "source": "observed",
+        "verified": true
+      },
+      {
+        "text": "Syncing",
+        "source": "observed",
+        "verified": true
+      },
+      {
+        "text": "Starting...",
+        "source": "observed",
+        "verified": true
+      }
+    ],
+    "indexing": [
+      {
+        "text": "Indexing",
+        "source": "observed",
+        "verified": true
+      }
+    ],
+    "paused": [
+      {
+        "text": "Syncing paused",
+        "source": "observed",
+        "verified": true
+      },
+      {
+        "text": "Pausing",
+        "source": "observed",
+        "verified": true
+      }
+    ]
+  }
+}

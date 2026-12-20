@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "google_drive",
+  "notes": "The tray tooltip is only 'Google Drive' on the version tested, so status text comes from the log adapter in local_adapters.py. These are the phrases that adapter produces.",
+  "states": {
+    "idle": [
+      {
+        "text": "Everything is up to date",
+        "source": "adapter",
+        "verified": true
+      }
+    ],
+    "syncing": [
+      {
+        "text": "Syncing",
+        "source": "adapter",
+        "verified": true
+      },
+      {
+        "text": "Downloading",
+        "source": "adapter",
+        "verified": true
+      }
+    ],
+    "indexing": [
+      {
+        "text": "Checking for changes",
+        "source": "adapter",
+        "verified": true
+      }
+    ]
+  }
+}
