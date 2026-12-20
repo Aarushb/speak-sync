@@ -26,7 +26,7 @@ Beyond Dropbox, SpeakSync monitors **Google Drive**, **Microsoft OneDrive**, **R
 
 ## Screenshots
 
-![SpeakSync Manage Sources and Settings dialog open to the Monitored Sources tab, showing Slot 1 Dropbox in the Visible Tray, Slot 2 Google Drive in the Hidden Tray, Slot 3 OneDrive syncing 3 files in the Hidden Tray, and Slot 4 Resilio Sync in the Hidden Tray, along with buttons to add, edit, toggle, reorder, or remove sources.](docs/images/manage_sources_tab.png)
+![SpeakSync Manage Sources and Settings dialog open to the Monitored Sources tab, showing Slot 1 Dropbox in the Visible Tray, Slot 2 Google Drive in the Hidden Tray, Slot 3 OneDrive syncing 3 files in the Hidden Tray, and Slot 4 Resilio Sync in the Hidden Tray, along with check boxes to enable or disable each source, and buttons to add, edit, reorder, or remove sources.](docs/images/manage_sources_tab.png)
 
 ![SpeakSync Manage Sources and Settings dialog open to the Speech and Audio Cues tab, showing checkboxes for Prism screen reader speech announcements and Three-Stage Sync Earcon controls with a 2.6 second sustain loop interval and preview buttons for Start, Loop, and Finish cues.](docs/images/speech_audio_tab.png)
 
