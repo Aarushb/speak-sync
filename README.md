@@ -19,8 +19,8 @@ Beyond Dropbox, SpeakSync monitors **Google Drive**, **Microsoft OneDrive**, **R
 - **Multi-Source Cloud Presets & Custom Rules**: Ships with built-in matching rules for Dropbox, Google Drive, OneDrive, Resilio Sync, iCloud, Nextcloud, Syncthing, and MEGAsync. You can also scan your live system tray to add any running application in two keystrokes.
 - **Direct Screen Reader Speech & Braille (Prism)**: Announces status transitions and on-demand slot queries directly through your active screen reader (NVDA, JAWS, Windows Narrator, ZDSR, VoiceOver, or Orca) with automatic SAPI / AVSpeech / Speech Dispatcher fallback via [Prism (`prismatoid`)](https://pypi.org/project/prismatoid/).
 - **Three-Stage Sync Earcons**: Plays distinct spatial audio cues (`start.flac` when syncing or indexing begins, a gentle periodic `loopty.flac` pulse while transfers remain active, and `finish.flac` when all active sources return to idle).
-- **Global Slot Hotkeys (`Alt+Shift+1` .. `9`)**: Query individual monitored sources from any application using the number row. Double-pressing a slot hotkey within 500 ms copies that source's exact status text to the clipboard.
-- **Accessible System Tray Menu & Settings Dialog**: Right-click the SpeakSync tray icon (or press `Alt+Shift+M`) to inspect active sources, open a provider's local sync folder in your file manager, reorder slots, preview audio cues, or review the timestamped Sync Activity Log.
+- **Global Slot Hotkeys (`Alt+Shift+1` .. `9`)**: Query individual monitored sources from any application using the number row. A source's number is its row in the Monitored Sources list, so a hotkey always reaches the same app whether or not other apps are running. Use Move Up and Move Down to choose which source gets which number. Double-pressing a slot hotkey within 500 ms copies that source's exact status text to the clipboard.
+- **Accessible System Tray Menu & Settings Dialog**: Right-click the SpeakSync tray icon (or press `Alt+Shift+M`) to inspect active sources, open a provider's local sync folder in your file manager, reorder sources, preview audio cues, or review the timestamped Sync Activity Log.
 
 ---
 
@@ -83,7 +83,7 @@ You can also query your cloud sync status from a terminal or script without keep
   ```powershell
   .venv\Scripts\python.exe -m speak_sync --status
   ```
-- **Query a specific slot (1 through 9)**:
+- **Query a specific source by its row number (1 through 9)**:
   ```powershell
   .venv\Scripts\python.exe -m speak_sync --slot 1
   ```
@@ -102,8 +102,8 @@ All global hotkeys work from any application while SpeakSync is running in the b
 
 | Shortcut | Context | Action |
 | :--- | :--- | :--- |
-| `Alt+Shift+1` .. `Alt+Shift+9` | Global (Anywhere) | Speak the status of monitored source in Slot 1 through 9 |
-| `Alt+Shift+1` .. `9` (Double-Press) | Global (Anywhere) | Copy Slot 1 through 9 status text to the clipboard and announce confirmation |
+| `Alt+Shift+1` .. `Alt+Shift+9` | Global (Anywhere) | Speak the status of the source in row 1 through 9 of your source list |
+| `Alt+Shift+1` .. `9` (Double-Press) | Global (Anywhere) | Copy the status text of the source in row 1 through 9 to the clipboard and announce confirmation |
 | `Alt+Shift+0` | Global (Anywhere) | Speak a combined summary of all active monitored sources |
 | `Alt+Shift+M` | Global (Anywhere) | Open the Manage Sources & Settings dialog |
 | `F1` | Inside Any Dialog | Open the Keyboard Shortcuts Reference dialog |
@@ -124,7 +124,7 @@ flowchart LR
 
     subgraph Core["SpeakSync Core Engine"]
         Dedup["Tooltip Normalizer &\nWin11 Prefix Deduplicator"]
-        Matcher["Source Rule Matcher &\nSlot Assigner (Slots 1-9)"]
+        Matcher["Source Rule Matcher &\nSlot Assigner (row = slot)"]
         Classifier["Semantic SyncState Classifier\n(IDLE, SYNCING, INDEXING, ERROR)"]
         Diff["Transition Diff Engine &\nActivity Log Ring Buffer"]
     end
@@ -154,7 +154,7 @@ flowchart LR
 
 1. **OS Tray & Telemetry Backends**: On each poll cycle, the platform backend collects live tray tooltips without disturbing window focus. On Windows 11 22H2+, it resolves the `Windows.UI.Input.InputSite.WindowClass` HWNDs inside both `Shell_TrayWnd` (the visible taskbar tray) and `TopLevelWindowForOverflowXamlIsland` (the hidden overflow flyout) and queries cached UI Automation elements in a single cross-process call. On Windows 10, it reads `NotifyIconOverflowWindow` via UIA and falls back to cross-process `ToolbarWindow32` memory inspection if the overflow flyout has not been opened since boot. When a cloud client such as Google Drive exposes only its application name in the hidden tray, a local telemetry adapter enriches the status from `%LOCALAPPDATA%\Google\DriveFS\Logs\drive_fs.txt`.
 2. **Tooltip Normalizer & Prefix Deduplicator**: Windows 11 concatenates a tray icon's initial tooltip with its updated tooltip whenever an app modifies its status via `Shell_NotifyIcon(NIM_MODIFY)`. The normalizer strips duplicated multi-clause headers, cleans newline formatting, and optionally removes unread notification counts.
-3. **Source Rule Matcher & Semantic Classifier**: Discovered icons are matched against your ordered source rules and assigned to Slots 1 through 9. Each source's status text is classified into a semantic state (`IDLE`, `SYNCING`, `INDEXING`, `PAUSED`, `ERROR`, or `DISCONNECTED`).
+3. **Source Rule Matcher & Semantic Classifier**: Discovered icons are matched against your ordered source rules and given the slot of their row in the list (rows 1 through 9 have hotkeys). Each source's status text is classified into a semantic state (`IDLE`, `SYNCING`, `INDEXING`, `PAUSED`, `ERROR`, or `DISCONNECTED`).
 4. **Transition Diff Engine & Output Services**: Meaningful state changes are recorded in the in-memory Activity Log and routed to **Prism** for screen reader speech and braille output, as well as the **Audio Cue Service**, which triggers `start.flac` on sync start, repeats `loopty.flac` at your configured interval while any source is transferring files, and plays `finish.flac` when all sources return to `Up to date`.
 
 ---
