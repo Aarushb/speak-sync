@@ -137,3 +137,57 @@ def test_windows_tray_backend_live_hidden_overflow_icon_lifecycle() -> None:
         win32gui.DestroyWindow(hwnd)
         win32gui.UnregisterClass(atom, wc.hInstance)
         backend.close()
+
+
+class _FakeUIAElement:
+    """Minimal stand-in for a cached UIA element exposing the properties the backend reads."""
+
+    def __init__(self, name: str, auto_id: str = "NotifyItemIcon") -> None:
+        self.CachedName = name
+        self.CachedAutomationId = auto_id
+
+
+class _FakeUIAArray:
+    """Minimal stand-in for an IUIAutomationElementArray."""
+
+    def __init__(self, elements: list[_FakeUIAElement]) -> None:
+        self._elements = elements
+        self.Length = len(elements)
+
+    def GetElement(self, idx: int) -> _FakeUIAElement:
+        """Return the element at the given index."""
+        return self._elements[idx]
+
+
+class _FakeContainer:
+    """Container whose tray icons are only reachable through a descendant search."""
+
+    def __init__(self, descendants: list[_FakeUIAElement]) -> None:
+        self._descendants = descendants
+
+    def FindAllBuildCache(self, scope: int, condition: object, cache_req: object) -> _FakeUIAArray:
+        """Return nothing for a children search and the icons for a descendants search."""
+        if scope == 4:
+            return _FakeUIAArray(self._descendants)
+        return _FakeUIAArray([])
+
+
+def test_visible_tray_icons_nested_below_taskbar_frame_are_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    from speak_sync.backends.windows import TrayContainerTarget
+
+    backend = WindowsTrayBackend()
+    try:
+        container = _FakeContainer(
+            [_FakeUIAElement(" Dropbox 283.4.6250\nUp to date. You have 11 unread notifications")]
+        )
+        monkeypatch.setattr(backend, "_get_element_for_hwnd", lambda hwnd: container)
+        target = TrayContainerTarget(
+            hwnd=0x1234, location=TrayLocation.VISIBLE, container_kind="xaml_input_site"
+        )
+        items = backend._extract_items_from_target(target)
+    finally:
+        backend.close()
+
+    assert len(items) == 1
+    assert items[0].location == TrayLocation.VISIBLE
+    assert items[0].cleaned_tooltip.startswith("Dropbox 283.4.6250")
