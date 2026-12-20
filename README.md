@@ -181,13 +181,13 @@ You can edit every setting through the **Manage Sources & Settings** dialog (`Al
 
 ## Fixing Wrong Status Announcements
 
-If SpeakSync says the wrong thing for an app, for example "up to date" while it is still syncing, you can correct it yourself without waiting for an update.
+If SpeakSync says the wrong thing for an app, for example "up to date" while it is still syncing, you can correct it yourself without waiting for an update. There are three ways, from easiest to most hands on. All of them are on the **Monitored Sources** tab of **Manage Sources & Settings** (`Alt+Shift+M`), for the source selected in the list.
 
-1. Open **Manage Sources & Settings** and go to the **Monitored Sources** tab.
-2. Choose **Copy Diagnostics**. This copies a report showing the exact text each tray icon gives SpeakSync and which phrase decided the state. Tooltips can contain account names or file names, so read it before sharing it.
-3. Choose **Open Strings Folder**. Create a file there named after the source, such as `dropbox.json` or `google_drive.json`. The names are `dropbox`, `google_drive`, `onedrive`, `resilio_sync`, `icloud`, `nextcloud`, `syncthing` and `megasync`. For a custom source, use its id.
+**Learn Strings from App.** Make sure the app is idle and choose this button, then choose Start Learning. Make the app do some work, such as adding a file to its folder. SpeakSync watches the app's text and stops by itself when the app returns to its first status, or you can choose Done. It then lists the phrases it saw and guesses what each means. Change any guess, skip any you do not want, and choose Save Phrases. It works with any app and needs no typing.
 
-A file lists the phrases that mean each state. Matching ignores capital letters, and it ignores anything inside quotes, because apps print file names in quotes. Example:
+**Edit Strings for Source.** If you already have the text, for example from NVDA's speech history, paste it in, pick what it means, and choose Clean Up Text. SpeakSync removes the extras: the app name and version, words like "button" and "2 of 2", the unread notifications message, file names, numbers and speeds. You see the result before anything is saved. The same dialog lists your own phrases and lets you remove them.
+
+**Edit the files yourself.** Choose **Open Strings Folder** and create a file named after the source, such as `dropbox.json` or `google_drive.json`. The names are `dropbox`, `google_drive`, `onedrive`, `resilio_sync`, `icloud`, `nextcloud`, `syncthing` and `megasync`. For a custom source, use its id. Example:
 
 ```json
 {
@@ -202,7 +202,9 @@ A file lists the phrases that mean each state. Matching ignores capital letters,
 
 The state names are `idle`, `active` (also written `syncing`), `indexing`, `paused`, `error` and `disconnected`. The optional `keywords` list adds more text that identifies the app's tray icon. A keyword that starts with `re:` is treated as a regular expression. Add `"replace": true` to ignore the built-in phrases for that app and use only yours.
 
-SpeakSync checks your file first, then the built-in file for that app, then a generic list. The **Export Strings for Source** button saves the combined result for the selected source, so you can see exactly what is in use. Files with mistakes are skipped, and the problem is listed in the diagnostics report.
+Matching ignores capital letters, and it ignores anything inside quotes, because apps print file names in quotes. SpeakSync checks your file first, then the built-in file for that app, then a generic list. Changes made in the dialogs apply straight away.
+
+**Seeing what is going on.** Choose **Copy Diagnostics** to copy a report showing the exact text each tray icon gives SpeakSync and which phrase decided the state. Tooltips can contain account names or file names, so read it before sharing it. **Export Strings for Source** saves the combined phrases in use for the selected source. Files with mistakes are skipped, and the problem is listed in the diagnostics report.
 
 ---
 
