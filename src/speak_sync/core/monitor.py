@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Sequence
+from pathlib import Path
 
 from speak_sync.backends.base import TrayBackend
 from speak_sync.config import AppConfig
@@ -18,7 +19,7 @@ from speak_sync.core.classifier import (
 )
 from speak_sync.core.history import SyncActivityLog
 from speak_sync.core.local_adapters import enrich_bare_cloud_tooltip
-from speak_sync.core.profiles import ProfileSet, default_profile_set
+from speak_sync.core.profiles import ProfileSet, default_profile_set, load_default_profiles
 from speak_sync.models import (
     ChangeType,
     MonitoredSourceStatus,
@@ -163,6 +164,11 @@ class TrayMonitorService:
         self._unmonitored_icons: list[TrayIconItem] = []
         self._all_icons: list[TrayIconItem] = []
         self._has_polled_once: bool = False
+
+    def reload_profiles(self, strings_dir: Path | None) -> list[str]:
+        """Re-read the shipped and user string files so edits apply right away. Returns file problems."""
+        self.profiles, problems = load_default_profiles(strings_dir)
+        return problems
 
     @property
     def has_polled_once(self) -> bool:
