@@ -212,3 +212,14 @@ def test_on_demand_query_keeps_events_for_next_poll() -> None:
     events = monitor.poll()
     assert [(e.source_id, e.new_state) for e in events] == [("dropbox", SyncState.IDLE)]
     assert monitor.poll() == []
+
+
+def test_sources_past_the_ninth_row_get_a_slot_but_no_hotkey_hint() -> None:
+    """Rows past nine have a slot number for speech, but only 1 to 9 can be bound to keys."""
+    sources = [SourceRule(id=f"s{i}", display_name=f"App {i}", keywords=[f"app{i:02d}"]) for i in range(1, 12)]
+    backend = StaticTrayBackend([_make_icon("app11 - Up to date")])
+    monitor = TrayMonitorService(backend, AppConfig(sources=sources))
+    monitor.poll()
+
+    assert [(s.slot, s.source_id) for s in monitor.get_active_slots()] == [(11, "s11")]
+    assert monitor.format_slot_announcement(11) == "App 11: app11 - Up to date"

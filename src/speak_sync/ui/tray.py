@@ -160,10 +160,12 @@ class SpeakSyncTrayIcon(wx.adv.TaskBarIcon):
                 submenu = wx.Menu()
                 slot_num = status.slot
                 source_id = status.source_id
+                # Only the first nine rows have a hotkey
+                hotkey_hint = f"\t{mod}+{slot_num}" if slot_num <= 9 else ""
 
                 speak_item = submenu.Append(
                     wx.ID_ANY,
-                    f"&Speak Status Now\t{mod}+{slot_num}",
+                    f"&Speak Status Now{hotkey_hint}",
                 )
                 copy_item = submenu.Append(
                     wx.ID_ANY,
@@ -215,9 +217,10 @@ class SpeakSyncTrayIcon(wx.adv.TaskBarIcon):
                     remove_item,
                 )
 
+                mnemonic = "&" if slot_num <= 9 else ""
                 label = (
-                    f"&{slot_num}. {status.spoken_text} "
-                    f"({status.location.display_label})\t{mod}+{slot_num}"
+                    f"{mnemonic}{slot_num}. {status.spoken_text} "
+                    f"({status.location.display_label}){hotkey_hint}"
                 )
                 menu.AppendSubMenu(submenu, label)
         else:
