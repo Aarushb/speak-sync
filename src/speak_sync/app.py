@@ -257,6 +257,8 @@ class SpeakSyncController(wx.EvtHandler):
                 self.monitor,
                 self.audio,
                 on_apply_callback=self.on_config_updated,
+                strings_dir=get_strings_dir(self.config_path),
+                string_problems=self.string_problems,
             )
             dlg.Raise()
             try:
