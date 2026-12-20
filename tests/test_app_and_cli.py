@@ -248,3 +248,33 @@ def test_update_check_reschedules_itself_on_the_main_thread(
         ctrl.shutdown()
 
     assert scheduled == [threading.get_ident()]
+
+
+def test_close_and_session_end_requests_shut_the_app_down_once(wx_app: wx.App) -> None:
+    """The installer closes a running copy with these requests, so each must call shutdown, but only once."""
+    from speak_sync.__main__ import bind_close_requests
+
+    calls: list[int] = []
+    frame = wx.Frame(None)
+    try:
+        bind_close_requests(wx_app, frame, lambda: calls.append(1))
+        frame.GetEventHandler().ProcessEvent(wx.CloseEvent(wx.wxEVT_CLOSE_WINDOW, frame.GetId()))
+        end = wx.CloseEvent(wx.wxEVT_END_SESSION, frame.GetId())
+        frame.GetEventHandler().ProcessEvent(end)
+    finally:
+        frame.Destroy()
+
+    assert len(calls) == 2
+
+
+def test_shutdown_can_be_called_twice(wx_app: wx.App, tmp_path: Path) -> None:
+    ctrl = SpeakSyncController(
+        config=AppConfig(),
+        config_path=tmp_path / "config.json",
+        backend=StaticTrayBackend([]),
+        speech_service=SpeechService(enabled=False, backend=_RecorderBackend()),
+        create_tray_ui=False,
+        register_hotkeys=False,
+    )
+    ctrl.shutdown()
+    ctrl.shutdown()
