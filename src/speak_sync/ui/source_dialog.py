@@ -605,6 +605,9 @@ class ManageSourcesDialog(wx.Dialog):
     def _update_source_buttons(self) -> None:
         """Enable the buttons that act on the selected source only while a source is selected."""
         has_selection = self.get_selected_source_index() != wx.NOT_FOUND
+        # Move Up and Move Down are deliberately not turned off at the ends of the list. Disabling a
+        # button while it has keyboard focus makes Windows move focus on silently, which a screen
+        # reader user cannot see. Pressing them at an end does nothing instead.
         for btn in (
             self.edit_source_btn,
             self.move_up_btn,
