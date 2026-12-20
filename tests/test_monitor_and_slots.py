@@ -223,3 +223,20 @@ def test_sources_past_the_ninth_row_get_a_slot_but_no_hotkey_hint() -> None:
 
     assert [(s.slot, s.source_id) for s in monitor.get_active_slots()] == [(11, "s11")]
     assert monitor.format_slot_announcement(11) == "App 11: app11 - Up to date"
+
+
+def test_tooltip_never_calls_unavailable_or_paused_sources_up_to_date() -> None:
+    backend = StaticTrayBackend(
+        [_make_icon("Dropbox - Up to date"), _make_icon("Google Drive")]
+    )
+    monitor = TrayMonitorService(backend, AppConfig())
+    monitor.poll()
+    assert monitor.format_tray_tooltip_summary() == "SpeakSync - Up to date: Dropbox; Status unavailable: Google Drive"
+
+    backend.set_items([_make_icon("Dropbox - Syncing paused"), _make_icon("Google Drive")])
+    monitor.poll()
+    assert monitor.format_tray_tooltip_summary() == "SpeakSync - Paused: Dropbox; Status unavailable: Google Drive"
+
+    backend.set_items([_make_icon("Dropbox - Up to date"), _make_icon("OneDrive - Up to date")])
+    monitor.poll()
+    assert monitor.format_tray_tooltip_summary() == "SpeakSync - 2 sources up to date"

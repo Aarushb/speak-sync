@@ -233,9 +233,19 @@ class TrayMonitorService:
             names = ", ".join(s.display_name for s in problems)
             return f"SpeakSync - Attention: {names}"[:120]
 
-        count = len(self._active_slots)
-        noun = "source" if count == 1 else "sources"
-        return f"SpeakSync - {count} {noun} up to date"
+        idle = [s for s in self._active_slots if s.state == SyncState.IDLE]
+        if len(idle) == len(self._active_slots):
+            noun = "source" if len(idle) == 1 else "sources"
+            return f"SpeakSync - {len(idle)} {noun} up to date"
+
+        # Only sources that really are up to date may be called that. Say plainly which are not.
+        groups = (
+            ("Up to date", idle),
+            ("Paused", [s for s in self._active_slots if s.state == SyncState.PAUSED]),
+            ("Status unavailable", [s for s in self._active_slots if s.state == SyncState.UNKNOWN]),
+        )
+        parts = [f"{label}: {', '.join(s.display_name for s in found)}" for label, found in groups if found]
+        return f"SpeakSync - {'; '.join(parts)}"[:120]
 
     def should_speak_event(self, event: StateChangeEvent, *, is_initial_poll: bool = False) -> bool:
         """Evaluate whether a StateChangeEvent should be spoken aloud based on AppConfig."""
