@@ -216,7 +216,7 @@ class LearnDialog(wx.Dialog):
             line = ", ".join(after)
             current = self.readings_text.GetValue()
             self.readings_text.SetValue((current + "\n" if current else "") + line)
-            self._say(line)
+            self._say(f"{self.rule.display_name}: {line}")
         if self.session.finished:
             self._show_results_step()
 
