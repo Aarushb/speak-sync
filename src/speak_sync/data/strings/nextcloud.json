@@ -1,7 +1,16 @@
 {
   "schema": 1,
   "id": "nextcloud",
-  "notes": "On Windows the tooltip is a single status line with no app name. Taken from the Nextcloud desktop source (owncloudgui.cpp and folderman.cpp), not yet seen on a running app. Strings from folderman.cpp came from a summary and are less certain.",
+  "notes": "On Windows the tooltip is a single status line with no app name. Taken from the Nextcloud desktop source (owncloudgui.cpp and folderman.cpp), not yet seen on a running app. Strings from folderman.cpp came from a summary and are less certain. The Windows tooltip has no app name, so its status lines are also used to find the icon.",
+  "keywords": [
+    "nextcloud",
+    "owncloud",
+    "last sync was successful",
+    "sync is running",
+    "sync is paused",
+    "account synchronization is disabled",
+    "waiting to start syncing"
+  ],
   "states": {
     "idle": [
       {

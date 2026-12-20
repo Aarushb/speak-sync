@@ -1,7 +1,12 @@
 {
   "schema": 1,
   "id": "syncthing",
-  "notes": "Syncthing Tray (Martchus) builds the tooltip from a status line, optionally a line break and extra text. Taken from its source (statusinfo.cpp), not yet seen on a running app. SyncTrayzor strings were not found.",
+  "notes": "Syncthing Tray (Martchus) builds the tooltip from a status line, optionally a line break and extra text. Taken from its source (statusinfo.cpp), not yet seen on a running app. SyncTrayzor strings were not found. The Syncthing Tray tooltip has no app name, so its status words, optionally after a 'Name: ' prefix, are also used to find the icon.",
+  "keywords": [
+    "syncthing",
+    "synctrayzor",
+    "re:^(?:[^:]+: )?(?:idling|synchronizing|device paused)\\b"
+  ],
   "states": {
     "idle": [
       {

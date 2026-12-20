@@ -1,7 +1,11 @@
 {
   "schema": 1,
   "id": "megasync",
-  "notes": "Tooltip is 'MEGA <version>', a line break, then a status. Taken from MEGAsync source (MegaApplication::updateTrayIcon), not yet seen on a running app.",
+  "notes": "Tooltip is 'MEGA <version>', a line break, then a status. Taken from MEGAsync source (MegaApplication::updateTrayIcon), not yet seen on a running app. Matches the tooltip start 'MEGA <version>' because the app name alone is too common.",
+  "keywords": [
+    "re:\\bmega \\d+\\.\\d+",
+    "megasync"
+  ],
   "states": {
     "idle": [
       {
