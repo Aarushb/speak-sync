@@ -43,3 +43,7 @@ htmlcov/
 *.swo
 Thumbs.db
 .DS_Store
+
+# Internal planning and design notes stay out of the repository unless asked for
+docs/superpowers/
+docs/plans/
