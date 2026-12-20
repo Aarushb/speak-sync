@@ -267,6 +267,10 @@ class TrayMonitorService:
                 return self.config.speak_on_finish_sync
             if event.new_state in (SyncState.PAUSED, SyncState.ERROR, SyncState.DISCONNECTED):
                 return self.config.speak_on_error_or_pause
+            if event.new_state == SyncState.UNKNOWN:
+                # Apps that flicker in and out of an unreadable state would otherwise chatter constantly.
+                # The status hotkey still says it on request.
+                return False
             return True
 
         return False

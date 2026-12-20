@@ -240,3 +240,20 @@ def test_tooltip_never_calls_unavailable_or_paused_sources_up_to_date() -> None:
     backend.set_items([_make_icon("Dropbox - Up to date"), _make_icon("OneDrive - Up to date")])
     monitor.poll()
     assert monitor.format_tray_tooltip_summary() == "SpeakSync - 2 sources up to date"
+
+
+def test_a_source_that_becomes_unreadable_is_not_announced() -> None:
+    backend = StaticTrayBackend([_make_icon("Dropbox - Up to date")])
+    monitor = TrayMonitorService(backend, AppConfig())
+    monitor.poll()
+
+    backend.set_items([_make_icon("Dropbox")])
+    events = monitor.poll()
+    assert [(e.change_type, e.new_state) for e in events] == [(ChangeType.STATE_CHANGED, SyncState.UNKNOWN)]
+    assert monitor.should_speak_event(events[0]) is False
+    # The hotkey still tells the user on request
+    assert monitor.format_slot_announcement(1) == "Dropbox: Status unavailable"
+
+    backend.set_items([_make_icon("Dropbox - Up to date")])
+    back = monitor.poll()
+    assert monitor.should_speak_event(back[0]) is True
