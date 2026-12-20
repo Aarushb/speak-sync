@@ -324,6 +324,14 @@ class WindowsTrayBackend(TrayBackend):
                     self._tls.cache_req,
                 )
                 if array is None or array.Length == 0:
+                    # Newer Windows 11 builds nest the visible tray icons below the
+                    # taskbar frame, so they are descendants and not direct children.
+                    array = el.FindAllBuildCache(
+                        _TREESCOPE_DESCENDANTS,
+                        self._tls.cond_notify_item,
+                        self._tls.cache_req,
+                    )
+                if array is None or array.Length == 0:
                     array = el.FindAllBuildCache(
                         _TREESCOPE_CHILDREN,
                         self._tls.cond_button,
