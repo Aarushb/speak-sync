@@ -112,24 +112,24 @@ class ManageSourcesDialog(wx.Dialog):
             proportion=1,
             style=wx.LC_REPORT | wx.LC_SINGLE_SEL | wx.BORDER_SUNKEN,
         )
+        # Each row has a check box that turns the source on or off, so a screen reader says "checked".
+        self.sources_list.EnableCheckBoxes(True)
+        self._refreshing_sources = False
         self.sources_list.InsertColumn(0, "Slot", width=panel.FromDIP(70))
         self.sources_list.InsertColumn(1, "Source Name", width=panel.FromDIP(135))
-        self.sources_list.InsertColumn(2, "Enabled", width=panel.FromDIP(70))
-        self.sources_list.InsertColumn(3, "Keywords", width=panel.FromDIP(165))
-        self.sources_list.InsertColumn(4, "Live Tray Status", width=panel.FromDIP(400))
+        self.sources_list.InsertColumn(2, "Keywords", width=panel.FromDIP(165))
+        self.sources_list.InsertColumn(3, "Live Tray Status", width=panel.FromDIP(400))
         self.sources_list.SetMinSize(panel.FromDIP(wx.Size(840, 210)))
 
         btn_row1 = wx.BoxSizer(wx.HORIZONTAL)
         self.add_from_tray_btn = wx.Button(panel, label="&Add from System Tray...")
         self.add_custom_btn = wx.Button(panel, label="Add Custom &Keyword...")
         self.edit_source_btn = wx.Button(panel, label="&Edit Source...")
-        self.toggle_source_btn = wx.Button(panel, label="&Toggle Enabled")
 
         for btn in (
             self.add_from_tray_btn,
             self.add_custom_btn,
             self.edit_source_btn,
-            self.toggle_source_btn,
         ):
             set_accessible_name(btn, btn.GetLabel())
             btn_row1.Add(btn, 0, wx.RIGHT, 6)
@@ -168,7 +168,8 @@ class ManageSourcesDialog(wx.Dialog):
         self.add_from_tray_btn.Bind(wx.EVT_BUTTON, self._on_add_from_tray)
         self.add_custom_btn.Bind(wx.EVT_BUTTON, self._on_add_custom_source)
         self.edit_source_btn.Bind(wx.EVT_BUTTON, self._on_edit_source)
-        self.toggle_source_btn.Bind(wx.EVT_BUTTON, self._on_toggle_source)
+        self.sources_list.Bind(wx.EVT_LIST_ITEM_CHECKED, self._on_source_check_changed)
+        self.sources_list.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._on_source_check_changed)
         self.move_up_btn.Bind(wx.EVT_BUTTON, lambda _e: self._on_move_source(-1))
         self.move_down_btn.Bind(wx.EVT_BUTTON, lambda _e: self._on_move_source(1))
         self.remove_source_btn.Bind(wx.EVT_BUTTON, self._on_remove_source)
@@ -569,6 +570,7 @@ class ManageSourcesDialog(wx.Dialog):
     def refresh_sources_list(self, select_index: int | None = None) -> None:
         """Populate the sources ListCtrl with current rules and live tray statuses."""
         active_by_id = {s.source_id: s for s in self.monitor.get_active_slots()}
+        self._refreshing_sources = True
         self.sources_list.DeleteAllItems()
 
         for idx, rule in enumerate(self.working_config.sources):
@@ -585,9 +587,10 @@ class ManageSourcesDialog(wx.Dialog):
 
             row = self.sources_list.InsertItem(idx, slot_text)
             self.sources_list.SetItem(row, 1, rule.display_name)
-            self.sources_list.SetItem(row, 2, "Yes" if rule.enabled else "No")
-            self.sources_list.SetItem(row, 3, ", ".join(rule.keywords))
-            self.sources_list.SetItem(row, 4, status_text)
+            self.sources_list.SetItem(row, 2, ", ".join(rule.keywords))
+            self.sources_list.SetItem(row, 3, status_text)
+            self.sources_list.CheckItem(row, rule.enabled)
+        self._refreshing_sources = False
 
         count = len(self.working_config.sources)
         if count > 0:
@@ -650,13 +653,12 @@ class ManageSourcesDialog(wx.Dialog):
         finally:
             dlg.Destroy()
 
-    def _on_toggle_source(self, _event: wx.CommandEvent) -> None:
-        idx = self.get_selected_source_index()
-        rule = self.get_selected_rule()
-        if rule is None:
+    def _on_source_check_changed(self, event: wx.ListEvent) -> None:
+        """Turn a source on or off when the user checks or unchecks its row."""
+        index = event.GetIndex()
+        if self._refreshing_sources or not 0 <= index < len(self.working_config.sources):
             return
-        rule.enabled = not rule.enabled
-        self.refresh_sources_list(idx)
+        self.working_config.sources[index].enabled = self.sources_list.IsItemChecked(index)
 
     def _on_move_source(self, delta: int) -> None:
         idx = self.get_selected_source_index()
