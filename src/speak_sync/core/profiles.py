@@ -68,7 +68,7 @@ class StringProfile:
         lower = text.lower()
         for state in STATE_PRIORITY:
             for entry in self.states.get(state, ()):
-                if entry.text.lower() in lower:
+                if phrase_in_text(entry.text.lower(), lower):
                     return state, entry.text
         return None
 
@@ -76,6 +76,19 @@ class StringProfile:
         """Return the highest priority state with a phrase found in the text, or None."""
         found = self.find(text)
         return found[0] if found else None
+
+
+def phrase_in_text(phrase: str, lower_text: str) -> bool:
+    """Return True if the phrase occurs in the text starting at a word boundary.
+
+    The start must not sit inside a longer word, so "loading..." does not match "Downloading...".
+    """
+    start = lower_text.find(phrase)
+    while start != -1:
+        if start == 0 or not lower_text[start - 1].isalnum() or not phrase[:1].isalnum():
+            return True
+        start = lower_text.find(phrase, start + 1)
+    return False
 
 
 def _parse_entry(raw: Any) -> StringEntry | None:
