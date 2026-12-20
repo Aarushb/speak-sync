@@ -121,47 +121,32 @@ class ManageSourcesDialog(wx.Dialog):
         self.sources_list.InsertColumn(1, "Live Tray Status", width=panel.FromDIP(560))
         self.sources_list.SetMinSize(panel.FromDIP(wx.Size(840, 210)))
 
-        btn_row1 = wx.BoxSizer(wx.HORIZONTAL)
-        self.add_source_btn = wx.Button(panel, label="&Add Source...")
+        # Buttons are created in tab order: first the ones that act on the selected source, then the
+        # ones that do not, so arrowing to a source and pressing Tab lands on things to do with it.
+        def add_button_row(buttons: tuple[wx.Button, ...], *, top: bool = False) -> None:
+            row = wx.BoxSizer(wx.HORIZONTAL)
+            for btn in buttons:
+                set_accessible_name(btn, btn.GetLabel())
+                row.Add(btn, 0, wx.RIGHT, 6)
+            helper.add_item(row, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM | (wx.TOP if top else 0), border=6)
+
         self.edit_source_btn = wx.Button(panel, label="&Edit Source...")
-
-        for btn in (
-            self.add_source_btn,
-            self.edit_source_btn,
-        ):
-            set_accessible_name(btn, btn.GetLabel())
-            btn_row1.Add(btn, 0, wx.RIGHT, 6)
-
-        btn_row2 = wx.BoxSizer(wx.HORIZONTAL)
         self.move_up_btn = wx.Button(panel, label="Move &Up")
         self.move_down_btn = wx.Button(panel, label="Move &Down")
         self.remove_source_btn = wx.Button(panel, label="&Remove Source")
+        add_button_row(
+            (self.edit_source_btn, self.move_up_btn, self.move_down_btn, self.remove_source_btn), top=True
+        )
 
-        for btn in (self.move_up_btn, self.move_down_btn, self.remove_source_btn):
-            set_accessible_name(btn, btn.GetLabel())
-            btn_row2.Add(btn, 0, wx.RIGHT, 6)
-
-        btn_row3 = wx.BoxSizer(wx.HORIZONTAL)
-        self.open_strings_btn = wx.Button(panel, label="Open Strings &Folder")
-        self.export_strings_btn = wx.Button(panel, label="E&xport Strings for Source...")
-        self.copy_diagnostics_btn = wx.Button(panel, label="Copy Dia&gnostics")
-
-        for btn in (self.open_strings_btn, self.export_strings_btn, self.copy_diagnostics_btn):
-            set_accessible_name(btn, btn.GetLabel())
-            btn_row3.Add(btn, 0, wx.RIGHT, 6)
-
-        helper.add_item(btn_row1, flag=wx.LEFT | wx.RIGHT | wx.TOP, border=6)
-        helper.add_item(btn_row2, flag=wx.ALL, border=6)
-        btn_row4 = wx.BoxSizer(wx.HORIZONTAL)
         self.edit_strings_btn = wx.Button(panel, label="Edit &Strings for Source...")
         self.learn_strings_btn = wx.Button(panel, label="&Learn Strings from App...")
+        self.export_strings_btn = wx.Button(panel, label="E&xport Strings for Source...")
+        add_button_row((self.edit_strings_btn, self.learn_strings_btn, self.export_strings_btn))
 
-        for btn in (self.edit_strings_btn, self.learn_strings_btn):
-            set_accessible_name(btn, btn.GetLabel())
-            btn_row4.Add(btn, 0, wx.RIGHT, 6)
-
-        helper.add_item(btn_row3, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
-        helper.add_item(btn_row4, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
+        self.add_source_btn = wx.Button(panel, label="&Add Source...")
+        self.open_strings_btn = wx.Button(panel, label="Open Strings &Folder")
+        self.copy_diagnostics_btn = wx.Button(panel, label="Copy Dia&gnostics")
+        add_button_row((self.add_source_btn, self.open_strings_btn, self.copy_diagnostics_btn))
 
         self.add_source_btn.Bind(wx.EVT_BUTTON, self._on_add_source)
         self.edit_source_btn.Bind(wx.EVT_BUTTON, self._on_edit_source)
