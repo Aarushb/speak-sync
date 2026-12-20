@@ -204,6 +204,8 @@ The state names are `idle`, `active` (also written `syncing`), `indexing`, `paus
 
 Matching ignores capital letters, and it ignores anything inside quotes, because apps print file names in quotes. SpeakSync checks your file first, then the built-in file for that app, then a generic list. Changes made in the dialogs apply straight away.
 
+**When SpeakSync cannot tell.** Some apps, such as Google Drive, only show their name in the tray, so there is nothing to read. SpeakSync then says "status unavailable" instead of guessing "up to date", and its own tray tooltip lists that source separately. It does not announce a source turning unavailable, but its hotkey reports it when you ask.
+
 **Seeing what is going on.** Choose **Copy Diagnostics** to copy a report showing the exact text each tray icon gives SpeakSync and which phrase decided the state. Tooltips can contain account names or file names, so read it before sharing it. **Export Strings for Source** saves the combined phrases in use for the selected source. Files with mistakes are skipped, and the problem is listed in the diagnostics report.
 
 ---
