@@ -122,13 +122,11 @@ class ManageSourcesDialog(wx.Dialog):
         self.sources_list.SetMinSize(panel.FromDIP(wx.Size(840, 210)))
 
         btn_row1 = wx.BoxSizer(wx.HORIZONTAL)
-        self.add_from_tray_btn = wx.Button(panel, label="&Add from System Tray...")
-        self.add_custom_btn = wx.Button(panel, label="Add Custom &Keyword...")
+        self.add_source_btn = wx.Button(panel, label="&Add Source...")
         self.edit_source_btn = wx.Button(panel, label="&Edit Source...")
 
         for btn in (
-            self.add_from_tray_btn,
-            self.add_custom_btn,
+            self.add_source_btn,
             self.edit_source_btn,
         ):
             set_accessible_name(btn, btn.GetLabel())
@@ -165,8 +163,7 @@ class ManageSourcesDialog(wx.Dialog):
         helper.add_item(btn_row3, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
         helper.add_item(btn_row4, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
 
-        self.add_from_tray_btn.Bind(wx.EVT_BUTTON, self._on_add_from_tray)
-        self.add_custom_btn.Bind(wx.EVT_BUTTON, self._on_add_custom_source)
+        self.add_source_btn.Bind(wx.EVT_BUTTON, self._on_add_source)
         self.edit_source_btn.Bind(wx.EVT_BUTTON, self._on_edit_source)
         self.sources_list.Bind(wx.EVT_LIST_ITEM_CHECKED, self._on_source_check_changed)
         self.sources_list.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._on_source_check_changed)
@@ -601,7 +598,8 @@ class ManageSourcesDialog(wx.Dialog):
             return self.working_config.sources[idx]
         return None
 
-    def _on_add_from_tray(self, _event: wx.CommandEvent) -> None:
+    def _on_add_source(self, _event: wx.CommandEvent) -> None:
+        """Add a source from a detected tray icon, or from a name and keyword typed by hand."""
         self.monitor.refresh()
         candidates = self.monitor.get_unmonitored_icons() or self.monitor.get_all_discovered_icons()
         dlg = DetectTrayIconsDialog(
@@ -617,17 +615,6 @@ class ManageSourcesDialog(wx.Dialog):
                 new_rule = dlg.get_created_rule()
                 if new_rule is not None:
                     self.working_config.add_or_update_source(new_rule)
-                    self.refresh_sources_list(len(self.working_config.sources) - 1)
-        finally:
-            dlg.Destroy()
-
-    def _on_add_custom_source(self, _event: wx.CommandEvent) -> None:
-        dlg = CustomSourceRuleDialog(self)
-        try:
-            if dlg.ShowModal() == wx.ID_OK:
-                rule = dlg.get_rule()
-                if rule is not None:
-                    self.working_config.add_or_update_source(rule)
                     self.refresh_sources_list(len(self.working_config.sources) - 1)
         finally:
             dlg.Destroy()
