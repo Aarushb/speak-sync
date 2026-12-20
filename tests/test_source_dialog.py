@@ -251,3 +251,19 @@ def test_per_source_buttons_follow_the_selection(wx_app: wx.App, tmp_path) -> No
         assert dlg.add_source_btn.IsEnabled()
     finally:
         dlg.Destroy()
+
+
+def test_buttons_for_the_selected_source_come_before_the_general_ones_in_tab_order(
+    wx_app: wx.App, tmp_path
+) -> None:
+    dlg, _messages = _dialog_with_dropbox(tmp_path)
+    try:
+        expected = [
+            dlg.edit_source_btn, dlg.move_up_btn, dlg.move_down_btn, dlg.remove_source_btn,
+            dlg.edit_strings_btn, dlg.learn_strings_btn, dlg.export_strings_btn,
+            dlg.add_source_btn, dlg.open_strings_btn, dlg.copy_diagnostics_btn,
+        ]
+        order = [c for c in dlg.sources_list.GetParent().GetChildren() if c in expected]
+        assert order == expected
+    finally:
+        dlg.Destroy()
