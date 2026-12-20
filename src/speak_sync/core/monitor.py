@@ -45,6 +45,7 @@ def match_icons_to_rules(
     *,
     strip_unread_notifications: bool = False,
     ignored_keywords: Sequence[str] = (),
+    profiles: ProfileSet | None = None,
 ) -> tuple[list[tuple[SourceRule, TrayIconItem]], list[TrayIconItem]]:
     """Match discovered tray icons against enabled source rules.
 
@@ -53,14 +54,16 @@ def match_icons_to_rules(
     matched_pairs: list[tuple[SourceRule, TrayIconItem]] = []
     used_icon_indices: set[int] = set()
 
+    active_profiles = profiles if profiles is not None else default_profile_set()
     enabled_rules = [r for r in rules if r.enabled]
     for rule in enabled_rules:
+        extra_keywords = active_profiles.keywords_for(rule.id)
         for idx, icon in enumerate(icons):
             if idx in used_icon_indices:
                 continue
             if is_ignored_or_self_icon(icon, ignored_keywords):
                 continue
-            if rule.matches(icon.cleaned_tooltip, icon.process_name):
+            if rule.matches(icon.cleaned_tooltip, icon.process_name, extra_keywords):
                 used_icon_indices.add(idx)
                 cleaned = normalize_tooltip_text(
                     icon.raw_tooltip,
@@ -282,6 +285,7 @@ class TrayMonitorService:
             self.config.sources,
             strip_unread_notifications=self.config.strip_unread_notifications,
             ignored_keywords=self.config.ignored_keywords,
+            profiles=self.profiles,
         )
         self._unmonitored_icons = unmatched
         current_slots = assign_slots(matched_pairs, profiles=self.profiles)
