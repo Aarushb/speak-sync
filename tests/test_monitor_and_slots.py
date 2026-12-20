@@ -166,3 +166,18 @@ def test_monitor_without_profiles_uses_shipped_strings() -> None:
     slot = monitor.get_slot_status(1)
     assert slot is not None
     assert slot.state == SyncState.IDLE
+
+
+def test_reload_profiles_picks_up_a_newly_written_user_file(tmp_path) -> None:
+    import json
+
+    text = "Dropbox 1.0 - Chilling out"
+    backend = StaticTrayBackend([TrayIconItem(text, text)])
+    monitor = TrayMonitorService(backend, AppConfig())
+    monitor.poll()
+    assert monitor.get_slot_status(1).state == SyncState.UNKNOWN  # type: ignore[union-attr]
+
+    (tmp_path / "dropbox.json").write_text(json.dumps({"states": {"idle": ["chilling out"]}}), encoding="utf-8")
+    assert monitor.reload_profiles(tmp_path) == []
+    monitor.poll()
+    assert monitor.get_slot_status(1).state == SyncState.IDLE  # type: ignore[union-attr]
