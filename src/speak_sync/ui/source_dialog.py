@@ -116,9 +116,9 @@ class ManageSourcesDialog(wx.Dialog):
         self.sources_list.EnableCheckBoxes(True)
         self._refreshing_sources = False
         # A source's row number is its hotkey number, so there is no separate slot column.
-        self.sources_list.InsertColumn(0, "Source Name", width=panel.FromDIP(170))
-        self.sources_list.InsertColumn(1, "Keywords", width=panel.FromDIP(165))
-        self.sources_list.InsertColumn(2, "Live Tray Status", width=panel.FromDIP(440))
+        # Keywords are not listed here, they can be read and changed under Edit Source.
+        self.sources_list.InsertColumn(0, "Source Name", width=panel.FromDIP(200))
+        self.sources_list.InsertColumn(1, "Live Tray Status", width=panel.FromDIP(560))
         self.sources_list.SetMinSize(panel.FromDIP(wx.Size(840, 210)))
 
         btn_row1 = wx.BoxSizer(wx.HORIZONTAL)
@@ -578,8 +578,7 @@ class ManageSourcesDialog(wx.Dialog):
                 status_text = "Not currently in tray"
 
             row = self.sources_list.InsertItem(idx, rule.display_name)
-            self.sources_list.SetItem(row, 1, ", ".join(rule.keywords))
-            self.sources_list.SetItem(row, 2, status_text)
+            self.sources_list.SetItem(row, 1, status_text)
             self.sources_list.CheckItem(row, rule.enabled)
         self._refreshing_sources = False
 
