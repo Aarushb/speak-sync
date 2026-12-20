@@ -200,3 +200,35 @@ def test_source_check_boxes_follow_the_enabled_state_and_survive_a_refresh(wx_ap
         assert [r.enabled for r in dlg.working_config.sources[:2]] == [True, True]
     finally:
         dlg.Destroy()
+
+
+def test_enter_on_a_row_opens_edit_and_add_custom_is_gone(wx_app: wx.App, tmp_path, monkeypatch) -> None:
+    opened: list[str] = []
+
+    class _Fake:
+        def __init__(self, parent, existing_rule=None):
+            opened.append(existing_rule.id)
+
+        def ShowModal(self) -> int:
+            return wx.ID_CANCEL
+
+        def get_rule(self):
+            return None
+
+        def Destroy(self) -> bool:
+            return True
+
+    monkeypatch.setattr("speak_sync.ui.source_dialog.CustomSourceRuleDialog", _Fake)
+    dlg, _messages = _dialog_with_dropbox(tmp_path)
+    try:
+        assert not hasattr(dlg, "add_custom_btn")
+        assert dlg.sources_list.GetColumnCount() == 2
+
+        # Pressing Enter on a row sends an activate event for that row
+        dlg.sources_list.Select(0)
+        event = wx.ListEvent(wx.wxEVT_LIST_ITEM_ACTIVATED, dlg.sources_list.GetId())
+        event.SetEventObject(dlg.sources_list)
+        dlg.sources_list.GetEventHandler().ProcessEvent(event)
+        assert opened == ["dropbox"]
+    finally:
+        dlg.Destroy()

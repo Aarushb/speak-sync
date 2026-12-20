@@ -165,6 +165,8 @@ class ManageSourcesDialog(wx.Dialog):
 
         self.add_source_btn.Bind(wx.EVT_BUTTON, self._on_add_source)
         self.edit_source_btn.Bind(wx.EVT_BUTTON, self._on_edit_source)
+        # Enter or a double click on a row opens it for editing
+        self.sources_list.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self._on_edit_source)
         self.sources_list.Bind(wx.EVT_LIST_ITEM_CHECKED, self._on_source_check_changed)
         self.sources_list.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._on_source_check_changed)
         self.move_up_btn.Bind(wx.EVT_BUTTON, lambda _e: self._on_move_source(-1))
@@ -619,6 +621,7 @@ class ManageSourcesDialog(wx.Dialog):
             dlg.Destroy()
 
     def _on_edit_source(self, _event: wx.CommandEvent) -> None:
+        """Open the selected source to change its name and keywords."""
         idx = self.get_selected_source_index()
         rule = self.get_selected_rule()
         if rule is None:
