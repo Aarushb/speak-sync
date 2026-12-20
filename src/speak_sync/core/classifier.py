@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 
+from speak_sync.core.profiles import strip_quoted_text
 from speak_sync.models import SyncState
 
 _REPEATED_PREFIX_RE = re.compile(r"^([^\r\n]{2,40}?)\s+\1(?=\b|\s|$|-|:)", re.IGNORECASE)
@@ -22,8 +23,6 @@ _VERSION_AFTER_APP_RE = re.compile(
     r"^(dropbox|onedrive|google drive|resilio sync|nextcloud|megasync|icloud)\s+v?\d+(?:\.\d+)+(?:\s*-\s*|\s+)",
     re.IGNORECASE,
 )
-
-_QUOTED_TEXT_RE = re.compile(r'"[^"\r\n]*"|\u201c[^\u201d\r\n]*\u201d')
 
 _ERROR_PHRASES: tuple[str, ...] = (
     "can't sync",
@@ -163,11 +162,6 @@ def normalize_tooltip_text(
     if strip_unread_notifications:
         cleaned = _UNREAD_NOTIFICATIONS_RE.sub("", cleaned).strip(" -.")
     return cleaned
-
-
-def strip_quoted_text(text: str) -> str:
-    """Remove quoted segments, which apps use for file names, so they never act as status words."""
-    return " ".join(_QUOTED_TEXT_RE.sub(" ", text).split())
 
 
 def classify_sync_state(tooltip_text: str) -> SyncState:

@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from speak_sync.core.classifier import strip_quoted_text
 from speak_sync.models import SyncState
 
 logger = logging.getLogger(__name__)
@@ -35,6 +35,13 @@ _STATE_NAMES: dict[str, SyncState] = {state.value: state for state in STATE_PRIO
 _STATE_NAMES["active"] = SyncState.SYNCING
 
 GENERIC_ID = "generic"
+
+_QUOTED_TEXT_RE = re.compile(r'"[^"\r\n]*"|\u201c[^\u201d\r\n]*\u201d')
+
+
+def strip_quoted_text(text: str) -> str:
+    """Remove quoted segments, which apps use for file names, so they never act as status words."""
+    return " ".join(_QUOTED_TEXT_RE.sub(" ", text).split())
 
 
 @dataclass(frozen=True)
