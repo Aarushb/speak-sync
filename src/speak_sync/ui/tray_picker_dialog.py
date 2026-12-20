@@ -71,6 +71,17 @@ class DetectTrayIconsDialog(wx.Dialog):
             helper.add_item(self.refresh_btn, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
             self.refresh_btn.Bind(wx.EVT_BUTTON, self._on_refresh)
 
+        helper.add_item(
+            wx.StaticText(
+                self,
+                label=(
+                    "Choosing an icon fills in the name and keyword. For an app that is not listed, "
+                    "for example because it is not running, type its name and keyword yourself."
+                ),
+            ),
+            flag=wx.LEFT | wx.RIGHT | wx.BOTTOM,
+            border=6,
+        )
         _, self.name_input = helper.add_labeled_control(
             "Source &Display Name:",
             wx.TextCtrl,
@@ -85,7 +96,7 @@ class DetectTrayIconsDialog(wx.Dialog):
             helper.add_item(btn_sizer, flag=wx.ALIGN_RIGHT | wx.ALL, border=10)
 
         self.SetSizerAndFit(helper.sizer)
-        min_size = self.FromDIP(wx.Size(660, 460))
+        min_size = self.FromDIP(wx.Size(660, 500))
         cur_size = self.GetSize()
         self.SetSize(wx.Size(max(cur_size.width, min_size.width), max(cur_size.height, min_size.height)))
         self.SetMinSize(self.GetSize())
