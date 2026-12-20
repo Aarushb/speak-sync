@@ -142,3 +142,42 @@ def test_copy_diagnostics_puts_the_report_on_the_clipboard(wx_app: wx.App, tmp_p
         dlg.Destroy()
     assert "Dropbox" in copied[0] and "bad.json: x" in copied[0]
     assert "Diagnostics copied" in messages[-1]
+
+
+def test_edit_and_learn_buttons_open_their_dialogs_for_the_selected_source(
+    wx_app: wx.App, tmp_path, monkeypatch
+) -> None:
+    opened: list[tuple[str, str]] = []
+
+    class _FakeDialog:
+        def __init__(self, label: str):
+            self.label = label
+
+        def ShowModal(self) -> int:
+            return wx.ID_CANCEL
+
+        def Destroy(self) -> bool:
+            return True
+
+    def _fake(label: str):
+        def _make(parent, rule, strings_dir, monitor, **kwargs):
+            opened.append((label, rule.id))
+            assert strings_dir == tmp_path / "strings"
+            kwargs["on_changed"]()  # simulate a change so the list refresh path runs
+            return _FakeDialog(label)
+
+        return _make
+
+    monkeypatch.setattr("speak_sync.ui.source_dialog.EditStringsDialog", _fake("edit"))
+    monkeypatch.setattr("speak_sync.ui.source_dialog.LearnDialog", _fake("learn"))
+    dlg, messages = _dialog_with_dropbox(tmp_path)
+    try:
+        dlg.sources_list.Select(0, False)
+        dlg._on_edit_strings(wx.CommandEvent())
+        assert messages[-1] == "Select a source in the list first."
+        dlg.sources_list.Select(0)
+        dlg._on_edit_strings(wx.CommandEvent())
+        dlg._on_learn_strings(wx.CommandEvent())
+    finally:
+        dlg.Destroy()
+    assert opened == [("edit", "dropbox"), ("learn", "dropbox")]
