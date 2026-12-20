@@ -67,6 +67,8 @@ def test_full_cycle_ends_by_itself_and_lists_the_new_phrases(wx_app: wx.App, tmp
     assert rows == [("Calm", "Will be added"), ("Crunching data", "Will be added")]
     assert "whole cycle was seen" in notes
     assert any("Learning started" in s for s in spoken)
+    assert "Demo: Crunching data" in spoken
+    assert "Demo: Calm" in spoken
     assert any("Finished. 2 new phrases found." == s for s in spoken)
 
 
