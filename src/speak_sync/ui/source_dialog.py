@@ -221,7 +221,7 @@ class ManageSourcesDialog(wx.Dialog):
 
     def _after_strings_changed(self) -> None:
         """Refresh the live status column after the user's strings changed."""
-        self.monitor.poll()
+        self.monitor.refresh()
         self.refresh_sources_list(select_index=self.get_selected_source_index())
 
     def _on_edit_strings(self, _event: wx.CommandEvent) -> None:
@@ -286,7 +286,7 @@ class ManageSourcesDialog(wx.Dialog):
 
     def _on_copy_diagnostics(self, _event: wx.CommandEvent) -> None:
         """Copy a diagnostics report of every tray icon and how it was classified to the clipboard."""
-        self.monitor.poll()
+        self.monitor.refresh()
         report = build_diagnostics_report(
             self.monitor,
             version=__version__,
