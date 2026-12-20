@@ -259,6 +259,7 @@ class SpeakSyncController(wx.EvtHandler):
                 on_apply_callback=self.on_config_updated,
                 strings_dir=get_strings_dir(self.config_path),
                 string_problems=self.string_problems,
+                speak=lambda text: self.speech.output(text, interrupt=False, force=True),
             )
             dlg.Raise()
             try:
