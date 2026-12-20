@@ -93,58 +93,39 @@ def match_icons_to_rules(
 
 def assign_slots(
     matched_pairs: Sequence[tuple[SourceRule, TrayIconItem]],
+    sources: Sequence[SourceRule],
     *,
     now: float | None = None,
     profiles: ProfileSet | None = None,
 ) -> list[MonitoredSourceStatus]:
-    """Assign 1-indexed slots to matched sources respecting pinned_slot and rule priority order."""
+    """Give each running source the 1-indexed slot of its row in the source list.
+
+    The slot never depends on which other apps are running, so a hotkey keeps reaching the same source.
+    """
     timestamp = now if now is not None else time.time()
     active_profiles = profiles if profiles is not None else default_profile_set()
-    taken_slots: dict[int, MonitoredSourceStatus] = {}
-    unpinned: list[tuple[SourceRule, TrayIconItem]] = []
+    row_by_id = {rule.id: row for row, rule in enumerate(sources, start=1)}
+    statuses: list[MonitoredSourceStatus] = []
 
     for rule, icon in matched_pairs:
-        if (
-            rule.pinned_slot is not None
-            and rule.pinned_slot >= 1
-            and rule.pinned_slot not in taken_slots
-        ):
-            state = active_profiles.classify(icon.cleaned_tooltip, rule.id)
-            spoken = format_spoken_status(rule.display_name, icon.cleaned_tooltip)
-            taken_slots[rule.pinned_slot] = MonitoredSourceStatus(
+        slot = row_by_id.get(rule.id)
+        if slot is None:
+            continue
+        statuses.append(
+            MonitoredSourceStatus(
                 source_id=rule.id,
                 display_name=rule.display_name,
-                slot=rule.pinned_slot,
+                slot=slot,
                 raw_tooltip=icon.raw_tooltip,
                 cleaned_tooltip=icon.cleaned_tooltip,
-                spoken_text=spoken,
-                state=state,
+                spoken_text=format_spoken_status(rule.display_name, icon.cleaned_tooltip),
+                state=active_profiles.classify(icon.cleaned_tooltip, rule.id),
                 location=icon.location,
                 last_updated=timestamp,
             )
-        else:
-            unpinned.append((rule, icon))
-
-    next_slot = 1
-    for rule, icon in unpinned:
-        while next_slot in taken_slots:
-            next_slot += 1
-        state = active_profiles.classify(icon.cleaned_tooltip, rule.id)
-        spoken = format_spoken_status(rule.display_name, icon.cleaned_tooltip)
-        taken_slots[next_slot] = MonitoredSourceStatus(
-            source_id=rule.id,
-            display_name=rule.display_name,
-            slot=next_slot,
-            raw_tooltip=icon.raw_tooltip,
-            cleaned_tooltip=icon.cleaned_tooltip,
-            spoken_text=spoken,
-            state=state,
-            location=icon.location,
-            last_updated=timestamp,
         )
-        next_slot += 1
 
-    return [taken_slots[s] for s in sorted(taken_slots)]
+    return sorted(statuses, key=lambda status: status.slot)
 
 
 class TrayMonitorService:
@@ -217,12 +198,10 @@ class TrayMonitorService:
         if status is not None:
             return status.spoken_text
 
-        for rule in self.config.get_enabled_sources():
-            if rule.pinned_slot == slot_number:
-                return f"Slot {slot_number}, {rule.display_name}: Not running"
-
-        if not self._active_slots:
-            return f"Slot {slot_number}: No monitored cloud sources are currently running"
+        sources = self.config.sources
+        if 1 <= slot_number <= len(sources):
+            rule = sources[slot_number - 1]
+            return f"{rule.display_name}: {'Not running' if rule.enabled else 'Disabled'}"
 
         return f"Slot {slot_number}: No source assigned"
 
@@ -236,7 +215,7 @@ class TrayMonitorService:
 
         count = len(self._active_slots)
         header = "1 active source." if count == 1 else f"{count} active sources."
-        items = [f"Slot {s.slot}, {s.spoken_text}." for s in self._active_slots]
+        items = [f"{s.spoken_text}." for s in self._active_slots]
         return f"{header} {' '.join(items)}"
 
     def format_tray_tooltip_summary(self) -> str:
@@ -309,7 +288,7 @@ class TrayMonitorService:
             profiles=self.profiles,
         )
         self._unmonitored_icons = unmatched
-        current_slots = assign_slots(matched_pairs, profiles=self.profiles)
+        current_slots = assign_slots(matched_pairs, self.config.sources, profiles=self.profiles)
         self._active_slots = current_slots
 
         current_by_id = {s.source_id: s for s in current_slots}
