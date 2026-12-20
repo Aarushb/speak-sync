@@ -132,3 +132,15 @@ def test_keywords_are_parsed_and_merged_across_user_and_builtin_layers() -> None
 def test_keywords_must_be_a_list() -> None:
     _, problems = parse_profile({"id": "app", "keywords": "alpha", "states": {}})
     assert any("keywords" in p for p in problems)
+
+
+def test_explain_names_the_layer_and_phrase_that_decided() -> None:
+    user = make_profile("dropbox", idle=["all good"])
+    builtin = make_profile("dropbox", syncing=["uploading"])
+    generic = make_profile("generic", paused=["paused"])
+    profiles = ProfileSet(builtin={"dropbox": builtin}, generic=generic, user={"dropbox": user})
+
+    assert profiles.explain("Dropbox - All good", "dropbox") == (SyncState.IDLE, "your file", "all good")
+    assert profiles.explain("Dropbox - Uploading", "dropbox") == (SyncState.SYNCING, "built-in", "uploading")
+    assert profiles.explain("Dropbox - Paused", "dropbox") == (SyncState.PAUSED, "generic", "paused")
+    assert profiles.explain("Dropbox - Mystery", "dropbox") == (SyncState.UNKNOWN, "", "")
