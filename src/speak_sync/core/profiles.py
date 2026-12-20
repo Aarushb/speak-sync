@@ -61,6 +61,7 @@ class StringProfile:
     id: str
     states: dict[SyncState, list[StringEntry]] = field(default_factory=dict)
     replace: bool = False
+    keywords: list[str] = field(default_factory=list)
 
     def match(self, text: str) -> SyncState | None:
         """Return the highest priority state with a phrase found in the text, or None."""
@@ -98,6 +99,12 @@ def parse_profile(data: Any, default_id: str = "") -> tuple[StringProfile, list[
 
     profile_id = str(data.get("id", "")).strip() or default_id
     profile = StringProfile(id=profile_id, replace=bool(data.get("replace", False)))
+
+    raw_keywords = data.get("keywords", [])
+    if isinstance(raw_keywords, list):
+        profile.keywords = [str(k).strip() for k in raw_keywords if str(k).strip()]
+    else:
+        problems.append('"keywords" must be a list of phrases.')
 
     raw_states = data.get("states", {})
     if not isinstance(raw_states, dict):
@@ -189,6 +196,14 @@ class ProfileSet:
             layers.append(builtin)
         layers.append(self._generic)
         return layers
+
+    def keywords_for(self, source_id: str) -> list[str]:
+        """Return the extra match keywords for a source from its user and built-in files."""
+        keywords: list[str] = []
+        for layer in self.layers_for(source_id):
+            if layer.id != GENERIC_ID:
+                keywords.extend(layer.keywords)
+        return keywords
 
     def classify(self, text: str, source_id: str) -> SyncState:
         """Classify a tooltip for a source. The first layer that recognises it decides."""
