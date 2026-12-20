@@ -144,3 +144,14 @@ def test_explain_names_the_layer_and_phrase_that_decided() -> None:
     assert profiles.explain("Dropbox - Uploading", "dropbox") == (SyncState.SYNCING, "built-in", "uploading")
     assert profiles.explain("Dropbox - Paused", "dropbox") == (SyncState.PAUSED, "generic", "paused")
     assert profiles.explain("Dropbox - Mystery", "dropbox") == (SyncState.UNKNOWN, "", "")
+
+
+def test_phrases_only_match_at_the_start_of_a_word() -> None:
+    """A phrase buried inside a longer word is not a match, so Downloading is not Loading."""
+    from speak_sync.core.profiles import phrase_in_text
+
+    assert phrase_in_text("loading...", "loading...")
+    assert phrase_in_text("loading...", "app - loading... please wait")
+    assert not phrase_in_text("loading...", "downloading...")
+    assert phrase_in_text("sync", "synchronizing")
+    assert phrase_in_text("loading...", "downloading... loading...")

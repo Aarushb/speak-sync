@@ -123,3 +123,10 @@ def test_downloading_and_uploading_are_not_indexing() -> None:
     assert classify_sync_state("Dropbox - Downloading...") == SyncState.SYNCING
     assert classify_sync_state("Dropbox - Uploading...") == SyncState.SYNCING
     assert classify_sync_state("Dropbox - Loading...") == SyncState.INDEXING
+
+
+def test_bare_downloading_and_uploading_are_syncing_without_an_app() -> None:
+    """With no source id only the generic list applies, and it must not read these as loading."""
+    assert classify_sync_state("Downloading...") == SyncState.SYNCING
+    assert classify_sync_state("Uploading...") == SyncState.SYNCING
+    assert classify_sync_state("Loading...") == SyncState.INDEXING
