@@ -35,6 +35,9 @@ def make_source_id(display_name: str) -> str:
     return slug or "custom_source"
 
 
+CUSTOM_ROW_LABEL = "Custom source: type your own name and keyword"
+
+
 class DetectTrayIconsDialog(wx.Dialog):
     """Dialog that lists live visible and hidden tray icons so the user can add any app as a monitored source."""
 
@@ -52,6 +55,7 @@ class DetectTrayIconsDialog(wx.Dialog):
         )
         self._icons: list[TrayIconItem] = list(icons)
         self._rescan_callback = rescan_callback
+        self._populating = False
 
         helper = BoxSizerHelper(self, wx.VERTICAL)
 
@@ -75,8 +79,9 @@ class DetectTrayIconsDialog(wx.Dialog):
             wx.StaticText(
                 self,
                 label=(
-                    "Choosing an icon fills in the name and keyword. For an app that is not listed, "
-                    "for example because it is not running, type its name and keyword yourself."
+                    "Choosing a detected icon fills in the name and keyword. For an app that is not listed, "
+                    "for example because it is not running, keep the first row, Custom source, and type "
+                    "its name and keyword yourself."
                 ),
             ),
             flag=wx.LEFT | wx.RIGHT | wx.BOTTOM,
@@ -114,23 +119,33 @@ class DetectTrayIconsDialog(wx.Dialog):
         empty.SetFocus()
 
     def _populate_list(self) -> None:
-        self.icon_list.DeleteAllItems()
-        for idx, item in enumerate(self._icons):
-            row = self.icon_list.InsertItem(idx, item.cleaned_tooltip)
-            self.icon_list.SetItem(row, 1, item.location.display_label)
-        if self._icons:
+        """Fill the list with the custom row first, then every detected icon, and select the custom row."""
+        self._populating = True
+        try:
+            self.icon_list.DeleteAllItems()
+            self.icon_list.InsertItem(0, CUSTOM_ROW_LABEL)
+            for idx, item in enumerate(self._icons, start=1):
+                row = self.icon_list.InsertItem(idx, item.cleaned_tooltip)
+                self.icon_list.SetItem(row, 1, item.location.display_label)
             self.icon_list.Select(0)
             self.icon_list.Focus(0)
-            self._update_fields_from_index(0)
+        finally:
+            self._populating = False
 
     def _update_fields_from_index(self, index: int) -> None:
-        if 0 <= index < len(self._icons):
-            display, keyword = infer_app_name_and_keyword(self._icons[index].cleaned_tooltip)
+        """Fill the name and keyword from the chosen icon, or empty them for the custom row."""
+        if index == 0:
+            self.name_input.SetValue("")
+            self.keyword_input.SetValue("")
+        elif 1 <= index <= len(self._icons):
+            display, keyword = infer_app_name_and_keyword(self._icons[index - 1].cleaned_tooltip)
             self.name_input.SetValue(display)
             self.keyword_input.SetValue(keyword)
 
     def _on_item_selected(self, event: wx.ListEvent) -> None:
-        self._update_fields_from_index(event.GetIndex())
+        """Update the fields when the user picks a row, but not while the list is being redrawn."""
+        if not self._populating:
+            self._update_fields_from_index(event.GetIndex())
 
     def _on_refresh(self, _event: wx.CommandEvent) -> None:
         if self._rescan_callback is not None:
