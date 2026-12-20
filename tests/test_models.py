@@ -104,3 +104,20 @@ def test_state_change_event_speech_filtering() -> None:
         location=TrayLocation.VISIBLE,
     )
     assert detail_tick.should_announce_speech is False
+
+
+def test_regex_keywords_match_with_re_prefix() -> None:
+    rule = SourceRule(id="mega", display_name="MEGA", keywords=[r"re:\bmega \d+\.\d+"])
+    assert rule.matches("MEGA 5.1.0 - Up to date") is True
+    assert rule.matches("Omega 5.1 tool") is False
+
+
+def test_invalid_regex_keyword_never_matches_and_never_raises() -> None:
+    rule = SourceRule(id="bad", display_name="Bad", keywords=["re:(unclosed"])
+    assert rule.matches("anything at all") is False
+
+
+def test_extra_keywords_extend_the_rule_keywords() -> None:
+    rule = SourceRule(id="nc", display_name="Nextcloud", keywords=["nextcloud"])
+    assert rule.matches("Last sync was successful.") is False
+    assert rule.matches("Last sync was successful.", extra_keywords=["last sync was successful"]) is True
