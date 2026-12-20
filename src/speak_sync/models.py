@@ -64,9 +64,9 @@ class SyncState(str, Enum):
             SyncState.PAUSED: "Paused",
             SyncState.ERROR: "Sync error",
             SyncState.DISCONNECTED: "Disconnected",
-            SyncState.UNKNOWN: "Running",
+            SyncState.UNKNOWN: "Status unavailable",
         }
-        return labels.get(self, "Running")
+        return labels.get(self, "Status unavailable")
 
 
 class ChangeType(str, Enum):
