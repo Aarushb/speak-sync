@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "id": "nextcloud",
+  "notes": "On Windows the tooltip is a single status line with no app name. Taken from the Nextcloud desktop source (owncloudgui.cpp and folderman.cpp), not yet seen on a running app. Strings from folderman.cpp came from a summary and are less certain. The Windows tooltip has no app name, so its status lines are also used to find the icon.",
+  "keywords": [
+    "nextcloud",
+    "owncloud",
+    "last sync was successful",
+    "sync is running",
+    "sync is paused",
+    "account synchronization is disabled",
+    "waiting to start syncing"
+  ],
+  "states": {
+    "idle": [
+      {
+        "text": "Last sync was successful",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "syncing": [
+      {
+        "text": "Sync is running",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Preparing for sync",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Waiting to start syncing",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "paused": [
+      {
+        "text": "Sync is paused",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Account synchronization is disabled",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "error": [
+      {
+        "text": "Setup error",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "unresolved conflicts",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "disconnected": [
+      {
+        "text": "Disconnected from",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Please sign in",
+        "source": "source-code",
+        "verified": false
+      }
+    ]
+  }
+}

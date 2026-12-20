@@ -1,0 +1,304 @@
+{
+  "schema": 1,
+  "id": "generic",
+  "notes": "Fallback phrases used when an app file has no match. Moved from the old built in lists.",
+  "states": {
+    "error": [
+      {
+        "text": "can't sync",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "cannot sync",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "sync error",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "error during sync",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "sync issues",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "sync issue",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "storage full",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "out of space",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "action required",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "attention required",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "failed to sync",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": " - error",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": ": error",
+        "source": "legacy",
+        "verified": false
+      }
+    ],
+    "disconnected": [
+      {
+        "text": "not signed in",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "sign-in required",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "sign in required",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "signed out",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "logged out",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "isn't connected",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "not connected",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "disconnected",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "offline",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "connecting...",
+        "source": "legacy",
+        "verified": false
+      }
+    ],
+    "paused": [
+      {
+        "text": "syncing paused",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "syncing is paused",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "synchronization paused",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "transfers paused",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": " - paused",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": ": paused",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "paused",
+        "source": "legacy",
+        "verified": false
+      }
+    ],
+    "indexing": [
+      {
+        "text": "indexing",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "preparing to sync",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "preparing sync",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "processing changes",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "looking for changes",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "checking for changes",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "scanning files",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "scanning",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "loading...",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "starting...",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "updating...",
+        "source": "legacy",
+        "verified": false
+      }
+    ],
+    "syncing": [
+      {
+        "text": "syncing",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "uploading",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "downloading",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "transferring",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "mb/sec",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "kb/sec",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "secs left",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "mins left",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "remaining",
+        "source": "legacy",
+        "verified": false
+      }
+    ],
+    "idle": [
+      {
+        "text": "up to date",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "everything is up to date",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "all files are in sync",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "files are in sync",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": "synced",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": " - idle",
+        "source": "legacy",
+        "verified": false
+      },
+      {
+        "text": ": idle",
+        "source": "legacy",
+        "verified": false
+      }
+    ]
+  }
+}

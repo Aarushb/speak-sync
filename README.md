@@ -179,6 +179,33 @@ You can edit every setting through the **Manage Sources & Settings** dialog (`Al
 
 ---
 
+## Fixing Wrong Status Announcements
+
+If SpeakSync says the wrong thing for an app, for example "up to date" while it is still syncing, you can correct it yourself without waiting for an update.
+
+1. Open **Manage Sources & Settings** and go to the **Monitored Sources** tab.
+2. Choose **Copy Diagnostics**. This copies a report showing the exact text each tray icon gives SpeakSync and which phrase decided the state. Tooltips can contain account names or file names, so read it before sharing it.
+3. Choose **Open Strings Folder**. Create a file there named after the source, such as `dropbox.json` or `google_drive.json`. The names are `dropbox`, `google_drive`, `onedrive`, `resilio_sync`, `icloud`, `nextcloud`, `syncthing` and `megasync`. For a custom source, use its id.
+
+A file lists the phrases that mean each state. Matching ignores capital letters, and it ignores anything inside quotes, because apps print file names in quotes. Example:
+
+```json
+{
+  "states": {
+    "idle": ["all caught up"],
+    "active": ["working on it"],
+    "paused": ["on hold"]
+  },
+  "keywords": ["my sync app"]
+}
+```
+
+The state names are `idle`, `active` (also written `syncing`), `indexing`, `paused`, `error` and `disconnected`. The optional `keywords` list adds more text that identifies the app's tray icon. A keyword that starts with `re:` is treated as a regular expression. Add `"replace": true` to ignore the built-in phrases for that app and use only yours.
+
+SpeakSync checks your file first, then the built-in file for that app, then a generic list. The **Export Strings for Source** button saves the combined result for the selected source, so you can see exactly what is in use. Files with mistakes are skipped, and the problem is listed in the diagnostics report.
+
+---
+
 ## Installation & Releases
 
 Pre-compiled standalone binaries for each release are available on the [Releases page](https://github.com/Aarushb/speak-sync/releases):

@@ -7,7 +7,9 @@
 
 from __future__ import annotations
 
+import re
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
@@ -88,6 +90,22 @@ class TrayIconItem:
     hwnd: int = 0
 
 
+REGEX_KEYWORD_PREFIX = "re:"
+
+
+def keyword_matches(keyword: str, haystack: str) -> bool:
+    """Check one keyword against lowercase text: plain substring, or a regex when it starts with re:."""
+    keyword = keyword.strip()
+    if not keyword:
+        return False
+    if keyword.lower().startswith(REGEX_KEYWORD_PREFIX):
+        try:
+            return re.search(keyword[len(REGEX_KEYWORD_PREFIX) :], haystack, re.IGNORECASE) is not None
+        except re.error:
+            return False
+    return keyword.lower() in haystack
+
+
 @dataclass
 class SourceRule:
     """Configuration rule defining how to match and monitor a tray source."""
@@ -99,12 +117,17 @@ class SourceRule:
     pinned_slot: int | None = None
     builtin: bool = False
 
-    def matches(self, text: str, process_name: str = "") -> bool:
-        """Return True if any configured keyword matches the tooltip or process name."""
+    def matches(
+        self,
+        text: str,
+        process_name: str = "",
+        extra_keywords: Iterable[str] = (),
+    ) -> bool:
+        """Return True if a configured or extra keyword matches the tooltip or process name."""
         if not self.enabled:
             return False
         haystack = f"{text} {process_name}".lower()
-        return any(kw.lower() in haystack for kw in self.keywords if kw.strip())
+        return any(keyword_matches(kw, haystack) for kw in (*self.keywords, *extra_keywords))
 
     def to_dict(self) -> dict[str, Any]:
         return {

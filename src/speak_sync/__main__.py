@@ -16,7 +16,8 @@ from pathlib import Path
 from speak_sync import __version__
 from speak_sync.buildinfo import COMMIT
 from speak_sync.backends import TrayBackend, create_tray_backend
-from speak_sync.config import AppConfig
+from speak_sync.config import AppConfig, get_strings_dir
+from speak_sync.core.profiles import load_default_profiles
 from speak_sync.core.monitor import TrayMonitorService
 from speak_sync.services.speech import SpeechService
 
@@ -85,7 +86,10 @@ def run_cli_one_shot(
 
     config = AppConfig.load(args.config)
     active_backend = backend or create_tray_backend()
-    monitor = TrayMonitorService(active_backend, config)
+    profiles, string_problems = load_default_profiles(get_strings_dir(args.config))
+    for problem in string_problems:
+        print(f"Status strings: {problem}", file=sys.stderr)
+    monitor = TrayMonitorService(active_backend, config, profiles)
 
     try:
         monitor.poll()

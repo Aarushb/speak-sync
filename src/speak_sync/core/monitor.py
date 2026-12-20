@@ -13,12 +13,12 @@ from collections.abc import Sequence
 from speak_sync.backends.base import TrayBackend
 from speak_sync.config import AppConfig
 from speak_sync.core.classifier import (
-    classify_sync_state,
     format_spoken_status,
     normalize_tooltip_text,
 )
 from speak_sync.core.history import SyncActivityLog
 from speak_sync.core.local_adapters import enrich_bare_cloud_tooltip
+from speak_sync.core.profiles import ProfileSet, default_profile_set
 from speak_sync.models import (
     ChangeType,
     MonitoredSourceStatus,
@@ -45,6 +45,7 @@ def match_icons_to_rules(
     *,
     strip_unread_notifications: bool = False,
     ignored_keywords: Sequence[str] = (),
+    profiles: ProfileSet | None = None,
 ) -> tuple[list[tuple[SourceRule, TrayIconItem]], list[TrayIconItem]]:
     """Match discovered tray icons against enabled source rules.
 
@@ -53,14 +54,16 @@ def match_icons_to_rules(
     matched_pairs: list[tuple[SourceRule, TrayIconItem]] = []
     used_icon_indices: set[int] = set()
 
+    active_profiles = profiles if profiles is not None else default_profile_set()
     enabled_rules = [r for r in rules if r.enabled]
     for rule in enabled_rules:
+        extra_keywords = active_profiles.keywords_for(rule.id)
         for idx, icon in enumerate(icons):
             if idx in used_icon_indices:
                 continue
             if is_ignored_or_self_icon(icon, ignored_keywords):
                 continue
-            if rule.matches(icon.cleaned_tooltip, icon.process_name):
+            if rule.matches(icon.cleaned_tooltip, icon.process_name, extra_keywords):
                 used_icon_indices.add(idx)
                 cleaned = normalize_tooltip_text(
                     icon.raw_tooltip,
@@ -90,9 +93,11 @@ def assign_slots(
     matched_pairs: Sequence[tuple[SourceRule, TrayIconItem]],
     *,
     now: float | None = None,
+    profiles: ProfileSet | None = None,
 ) -> list[MonitoredSourceStatus]:
     """Assign 1-indexed slots to matched sources respecting pinned_slot and rule priority order."""
     timestamp = now if now is not None else time.time()
+    active_profiles = profiles if profiles is not None else default_profile_set()
     taken_slots: dict[int, MonitoredSourceStatus] = {}
     unpinned: list[tuple[SourceRule, TrayIconItem]] = []
 
@@ -102,7 +107,7 @@ def assign_slots(
             and rule.pinned_slot >= 1
             and rule.pinned_slot not in taken_slots
         ):
-            state = classify_sync_state(icon.cleaned_tooltip)
+            state = active_profiles.classify(icon.cleaned_tooltip, rule.id)
             spoken = format_spoken_status(rule.display_name, icon.cleaned_tooltip)
             taken_slots[rule.pinned_slot] = MonitoredSourceStatus(
                 source_id=rule.id,
@@ -122,7 +127,7 @@ def assign_slots(
     for rule, icon in unpinned:
         while next_slot in taken_slots:
             next_slot += 1
-        state = classify_sync_state(icon.cleaned_tooltip)
+        state = active_profiles.classify(icon.cleaned_tooltip, rule.id)
         spoken = format_spoken_status(rule.display_name, icon.cleaned_tooltip)
         taken_slots[next_slot] = MonitoredSourceStatus(
             source_id=rule.id,
@@ -143,9 +148,15 @@ def assign_slots(
 class TrayMonitorService:
     """Polls a TrayBackend, maintains slot assignments, and emits debounced StateChangeEvents."""
 
-    def __init__(self, backend: TrayBackend, config: AppConfig) -> None:
+    def __init__(
+        self,
+        backend: TrayBackend,
+        config: AppConfig,
+        profiles: ProfileSet | None = None,
+    ) -> None:
         self.backend = backend
         self.config = config
+        self.profiles = profiles if profiles is not None else default_profile_set()
         self.activity_log = SyncActivityLog()
         self._active_slots: list[MonitoredSourceStatus] = []
         self._previous_by_id: dict[str, MonitoredSourceStatus] = {}
@@ -274,9 +285,10 @@ class TrayMonitorService:
             self.config.sources,
             strip_unread_notifications=self.config.strip_unread_notifications,
             ignored_keywords=self.config.ignored_keywords,
+            profiles=self.profiles,
         )
         self._unmonitored_icons = unmatched
-        current_slots = assign_slots(matched_pairs)
+        current_slots = assign_slots(matched_pairs, profiles=self.profiles)
         self._active_slots = current_slots
 
         current_by_id = {s.source_id: s for s in current_slots}

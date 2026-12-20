@@ -99,6 +99,13 @@ def get_default_config_dir() -> Path:
     return Path.home() / ".config" / APP_NAME
 
 
+def get_strings_dir(config_path: Path | None = None) -> Path:
+    """Return the folder for the user's status string override files, next to the config file."""
+    if config_path is not None:
+        return config_path.parent / "strings"
+    return get_default_config_dir() / "strings"
+
+
 def get_default_config_path() -> Path:
     """Return the default path to config.json."""
     return get_default_config_dir() / "config.json"

@@ -87,3 +87,58 @@ def test_manage_sources_dialog_population_and_apply(wx_app: wx.App) -> None:
         assert updated.manage_hotkey == "Ctrl+Alt+Shift+M"
     finally:
         dlg.Destroy()
+
+
+def _dialog_with_dropbox(tmp_path) -> tuple[ManageSourcesDialog, list[str]]:
+    backend = StaticTrayBackend(
+        [TrayIconItem("Dropbox 1.0 - Up to date", "Dropbox 1.0 - Up to date", TrayLocation.VISIBLE)]
+    )
+    cfg = AppConfig()
+    monitor = TrayMonitorService(backend, cfg)
+    monitor.poll()
+    dlg = ManageSourcesDialog(None, cfg, monitor, strings_dir=tmp_path / "strings", string_problems=["bad.json: x"])
+    messages: list[str] = []
+    dlg._notify = lambda message, title="SpeakSync": messages.append(message)  # type: ignore[method-assign]
+    return dlg, messages
+
+
+def test_open_strings_folder_creates_it_and_opens_it(wx_app: wx.App, tmp_path, monkeypatch) -> None:
+    opened: list = []
+    monkeypatch.setattr("speak_sync.ui.source_dialog.open_sync_folder", lambda p: opened.append(p) or True)
+    dlg, _ = _dialog_with_dropbox(tmp_path)
+    try:
+        dlg._on_open_strings_folder(wx.CommandEvent())
+    finally:
+        dlg.Destroy()
+    assert (tmp_path / "strings").is_dir()
+    assert opened == [tmp_path / "strings"]
+
+
+def test_export_strings_writes_the_selected_sources_merged_strings(wx_app: wx.App, tmp_path) -> None:
+    import json
+
+    dlg, messages = _dialog_with_dropbox(tmp_path)
+    target = tmp_path / "out.json"
+    dlg._choose_export_path = lambda name: target  # type: ignore[method-assign]
+    try:
+        dlg.sources_list.Select(0, False)
+        dlg._on_export_strings(wx.CommandEvent())  # nothing selected
+        assert messages[-1] == "Select a source in the list first."
+        dlg.sources_list.Select(0)
+        dlg._on_export_strings(wx.CommandEvent())
+    finally:
+        dlg.Destroy()
+    assert json.loads(target.read_text(encoding="utf-8"))["id"] == "dropbox"
+    assert "Saved the strings in use for Dropbox" in messages[-1]
+
+
+def test_copy_diagnostics_puts_the_report_on_the_clipboard(wx_app: wx.App, tmp_path) -> None:
+    dlg, messages = _dialog_with_dropbox(tmp_path)
+    copied: list[str] = []
+    dlg._copy_to_clipboard = lambda text: copied.append(text) or True  # type: ignore[method-assign]
+    try:
+        dlg._on_copy_diagnostics(wx.CommandEvent())
+    finally:
+        dlg.Destroy()
+    assert "Dropbox" in copied[0] and "bad.json: x" in copied[0]
+    assert "Diagnostics copied" in messages[-1]

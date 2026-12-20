@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "id": "megasync",
+  "notes": "Tooltip is 'MEGA <version>', a line break, then a status. Taken from MEGAsync source (MegaApplication::updateTrayIcon), not yet seen on a running app. Matches the tooltip start 'MEGA <version>' because the app name alone is too common.",
+  "keywords": [
+    "re:\\bmega \\d+\\.\\d+",
+    "megasync"
+  ],
+  "states": {
+    "idle": [
+      {
+        "text": "Up to date",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "syncing": [
+      {
+        "text": "Syncing",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Transferring",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Waiting",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Fetching file list",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "indexing": [
+      {
+        "text": "Scanning",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "paused": [
+      {
+        "text": "Paused",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "error": [
+      {
+        "text": "Storage full",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Transfer quota exceeded",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Issue found",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Stalled",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Locked account",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "disconnected": [
+      {
+        "text": "No Internet connection",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "You are not logged in",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Logging in",
+        "source": "source-code",
+        "verified": false
+      }
+    ]
+  }
+}

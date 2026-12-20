@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "google_drive",
+  "notes": "The tray tooltip is only 'Google Drive' on the version tested, and the DriveFS log never showed queued or downloading files across 58,770 recorded activity blocks, so no reliable idle signal is known. Only the 'checking for changes' and busy phrases the log adapter can produce are listed. A better signal is planned.",
+  "states": {
+    "syncing": [
+      {
+        "text": "Syncing",
+        "source": "adapter",
+        "verified": true
+      },
+      {
+        "text": "Downloading",
+        "source": "adapter",
+        "verified": true
+      }
+    ],
+    "indexing": [
+      {
+        "text": "Checking for changes",
+        "source": "adapter",
+        "verified": true
+      }
+    ]
+  }
+}

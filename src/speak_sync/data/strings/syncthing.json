@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "syncthing",
+  "notes": "Syncthing Tray (Martchus) builds the tooltip from a status line, optionally a line break and extra text. Taken from its source (statusinfo.cpp), not yet seen on a running app. SyncTrayzor strings were not found. The Syncthing Tray tooltip has no app name, so its status words, optionally after a 'Name: ' prefix, are also used to find the icon.",
+  "keywords": [
+    "syncthing",
+    "synctrayzor",
+    "re:^(?:[^:]+: )?(?:idling|synchronizing|device paused)\\b"
+  ],
+  "states": {
+    "idle": [
+      {
+        "text": "Idling",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "syncing": [
+      {
+        "text": "Synchronizing",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "indexing": [
+      {
+        "text": "Scanning",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "paused": [
+      {
+        "text": "Device paused",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "error": [
+      {
+        "text": "Out of sync",
+        "source": "source-code",
+        "verified": false
+      }
+    ],
+    "disconnected": [
+      {
+        "text": "Not connected to Syncthing",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "No remote device connected",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Connecting to Syncthing",
+        "source": "source-code",
+        "verified": false
+      },
+      {
+        "text": "Reconnecting to Syncthing",
+        "source": "source-code",
+        "verified": false
+      }
+    ]
+  }
+}

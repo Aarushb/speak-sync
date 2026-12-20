@@ -98,6 +98,7 @@ jobs:
             --noconfirm \
             --clean \
             --add-data "assets:assets" \
+            --add-data "src/speak_sync/data:speak_sync/data" \
             --collect-all "prism" \
             --add-binary "$PRISM_CFFI:prism/_native" \
             --hidden-import "soundobj" \
@@ -202,6 +203,7 @@ jobs:
             --noconfirm \
             --clean \
             --add-data "assets:assets" \
+            --add-data "src/speak_sync/data:speak_sync/data" \
             --collect-all "prism" \
             "${EXTRA_ARGS[@]}" \
             --hidden-import "soundobj" \

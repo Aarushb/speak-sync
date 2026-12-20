@@ -14,6 +14,7 @@ wx_datas, wx_binaries, wx_hidden = collect_all("wx")
 
 datas = [
     (str(project_root / "assets"), "assets"),
+    (str(project_root / "src" / "speak_sync" / "data"), "speak_sync/data"),
 ] + prism_datas + wx_datas
 
 binaries = prism_binaries + wx_binaries

@@ -101,3 +101,19 @@ def test_format_spoken_status_strips_build_numbers() -> None:
 )
 def test_classify_sync_state_across_providers(tooltip: str, expected_state: SyncState) -> None:
     assert classify_sync_state(tooltip) == expected_state
+
+
+@pytest.mark.parametrize(
+    ("tooltip", "expected"),
+    [
+        ('Dropbox 283.4.6250 - Uploading "paused notes.txt"....', SyncState.SYNCING),
+        ('Dropbox 283.4.6250 - Uploading "offline.txt" (200 KB/sec, 5 secs)', SyncState.SYNCING),
+        ('Dropbox 283.4.6250 - Indexing "sync error report.pdf"....', SyncState.INDEXING),
+        ('Dropbox 283.4.6250 - Syncing "up to date.txt"....', SyncState.SYNCING),
+        ("Dropbox 283.4.6250 - Uploading \u201cpaused.txt\u201d....", SyncState.SYNCING),
+        ("Dropbox 283.4.6250 - Syncing paused", SyncState.PAUSED),
+    ],
+)
+def test_quoted_file_names_do_not_change_state(tooltip: str, expected: SyncState) -> None:
+    """File names inside quotes must not be read as status words."""
+    assert classify_sync_state(tooltip) == expected

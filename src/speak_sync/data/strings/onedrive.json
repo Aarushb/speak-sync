@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "onedrive",
+  "notes": "Tooltip is 'OneDrive - <account>', a line break, then a status. Captured live on OneDrive 26.218 (Windows 11, personal account). 'Signing in' and 'Online' were also seen at startup and are not classified.",
+  "states": {
+    "idle": [
+      {
+        "text": "Backed up and synced",
+        "source": "observed",
+        "verified": true
+      }
+    ],
+    "syncing": [
+      {
+        "text": "Uploading file",
+        "source": "observed",
+        "verified": true
+      },
+      {
+        "text": "Processing changes",
+        "source": "observed",
+        "verified": true
+      },
+      {
+        "text": "Sync pending",
+        "source": "observed",
+        "verified": true
+      }
+    ],
+    "paused": [
+      {
+        "text": "Paused",
+        "source": "observed",
+        "verified": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "id": "icloud",
+  "notes": "No tooltip strings found yet. Apple's pages describe file icons only, and newer iCloud for Windows versions may have no tray status icon. Needs a live capture or a community report.",
+  "states": {}
+}

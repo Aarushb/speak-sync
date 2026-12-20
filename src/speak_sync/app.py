@@ -15,7 +15,8 @@ import wx
 
 from speak_sync import __version__
 from speak_sync.backends import TrayBackend, create_tray_backend
-from speak_sync.config import AppConfig
+from speak_sync.config import AppConfig, get_strings_dir
+from speak_sync.core.profiles import load_default_profiles
 from speak_sync.core.autostart import set_autostart_enabled
 from speak_sync.core.monitor import TrayMonitorService
 from speak_sync.services.audio import AudioCueService
@@ -65,7 +66,10 @@ class SpeakSyncController(wx.EvtHandler):
         self.config_path = config_path
         self.config = config or AppConfig.load(config_path)
         self.backend = backend or create_tray_backend()
-        self.monitor = TrayMonitorService(self.backend, self.config)
+        profiles, self.string_problems = load_default_profiles(get_strings_dir(config_path))
+        for problem in self.string_problems:
+            logger.warning("Status strings: %s", problem)
+        self.monitor = TrayMonitorService(self.backend, self.config, profiles)
         self.speech = speech_service or SpeechService(enabled=self.config.enable_speech)
         self.audio = audio_service or AudioCueService(self.config)
 
@@ -253,6 +257,8 @@ class SpeakSyncController(wx.EvtHandler):
                 self.monitor,
                 self.audio,
                 on_apply_callback=self.on_config_updated,
+                strings_dir=get_strings_dir(self.config_path),
+                string_problems=self.string_problems,
             )
             dlg.Raise()
             try:
