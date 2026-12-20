@@ -18,8 +18,8 @@
       },
       {
         "text": "Downloading",
-        "source": "observed",
-        "verified": true
+        "source": "legacy",
+        "verified": false
       },
       {
         "text": "Syncing",
