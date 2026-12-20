@@ -7,11 +7,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 import copy
+from pathlib import Path
 import wx
 
+from speak_sync import __version__
 from speak_sync.config import AppConfig
+from speak_sync.core.diagnostics import build_diagnostics_report, effective_strings_text
+from speak_sync.core.folders import open_sync_folder
 from speak_sync.core.monitor import TrayMonitorService
 from speak_sync.models import SourceRule
 from speak_sync.services.audio import AudioCueService
@@ -36,6 +40,8 @@ class ManageSourcesDialog(wx.Dialog):
         audio_service: AudioCueService | None = None,
         *,
         on_apply_callback: Callable[[AppConfig], None] | None = None,
+        strings_dir: Path | None = None,
+        string_problems: Sequence[str] = (),
     ) -> None:
         super().__init__(
             parent,
@@ -46,6 +52,8 @@ class ManageSourcesDialog(wx.Dialog):
         self.monitor = monitor
         self.audio_service = audio_service
         self._on_apply_callback = on_apply_callback
+        self.strings_dir = strings_dir
+        self.string_problems = list(string_problems)
 
         main_helper = BoxSizerHelper(self, wx.VERTICAL)
         self.notebook = wx.Notebook(self)
@@ -131,8 +139,18 @@ class ManageSourcesDialog(wx.Dialog):
             set_accessible_name(btn, btn.GetLabel())
             btn_row2.Add(btn, 0, wx.RIGHT, 6)
 
+        btn_row3 = wx.BoxSizer(wx.HORIZONTAL)
+        self.open_strings_btn = wx.Button(panel, label="Open Strings &Folder")
+        self.export_strings_btn = wx.Button(panel, label="E&xport Strings for Source...")
+        self.copy_diagnostics_btn = wx.Button(panel, label="Copy Dia&gnostics")
+
+        for btn in (self.open_strings_btn, self.export_strings_btn, self.copy_diagnostics_btn):
+            set_accessible_name(btn, btn.GetLabel())
+            btn_row3.Add(btn, 0, wx.RIGHT, 6)
+
         helper.add_item(btn_row1, flag=wx.LEFT | wx.RIGHT | wx.TOP, border=6)
         helper.add_item(btn_row2, flag=wx.ALL, border=6)
+        helper.add_item(btn_row3, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=6)
 
         self.add_from_tray_btn.Bind(wx.EVT_BUTTON, self._on_add_from_tray)
         self.add_custom_btn.Bind(wx.EVT_BUTTON, self._on_add_custom_source)
@@ -141,9 +159,82 @@ class ManageSourcesDialog(wx.Dialog):
         self.move_up_btn.Bind(wx.EVT_BUTTON, lambda _e: self._on_move_source(-1))
         self.move_down_btn.Bind(wx.EVT_BUTTON, lambda _e: self._on_move_source(1))
         self.remove_source_btn.Bind(wx.EVT_BUTTON, self._on_remove_source)
+        self.open_strings_btn.Bind(wx.EVT_BUTTON, self._on_open_strings_folder)
+        self.export_strings_btn.Bind(wx.EVT_BUTTON, self._on_export_strings)
+        self.copy_diagnostics_btn.Bind(wx.EVT_BUTTON, self._on_copy_diagnostics)
 
         panel.SetSizer(helper.sizer)
         return panel
+
+    def _notify(self, message: str, title: str = "SpeakSync") -> None:
+        """Show a short confirmation or error message to the user."""
+        wx.MessageBox(message, title, wx.OK | wx.ICON_INFORMATION, self)
+
+    def _copy_to_clipboard(self, text: str) -> bool:
+        """Place text on the clipboard and return True if it worked."""
+        if not wx.TheClipboard.Open():
+            return False
+        try:
+            wx.TheClipboard.SetData(wx.TextDataObject(text))
+        finally:
+            wx.TheClipboard.Close()
+        return True
+
+    def _choose_export_path(self, default_name: str) -> Path | None:
+        """Ask where to save an exported file, returning None if the user cancels."""
+        with wx.FileDialog(
+            self,
+            "Export effective strings",
+            defaultFile=default_name,
+            wildcard="JSON files (*.json)|*.json",
+            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
+        ) as chooser:
+            if chooser.ShowModal() != wx.ID_OK:
+                return None
+            return Path(chooser.GetPath())
+
+    def _on_open_strings_folder(self, _event: wx.CommandEvent) -> None:
+        """Open the folder for your own status string files, creating it first if needed."""
+        if self.strings_dir is None:
+            self._notify("The strings folder location is not available.")
+            return
+        try:
+            self.strings_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            self._notify(f"Could not create the strings folder: {exc}")
+            return
+        if not open_sync_folder(self.strings_dir):
+            self._notify(f"Could not open the folder. It is at: {self.strings_dir}")
+
+    def _on_export_strings(self, _event: wx.CommandEvent) -> None:
+        """Save the merged strings in use for the selected source to a file you choose."""
+        rule = self.get_selected_rule()
+        if rule is None:
+            self._notify("Select a source in the list first.")
+            return
+        target = self._choose_export_path(f"{rule.id}_effective_strings.json")
+        if target is None:
+            return
+        try:
+            target.write_text(effective_strings_text(self.monitor.profiles, rule.id), encoding="utf-8")
+        except OSError as exc:
+            self._notify(f"Could not save the file: {exc}")
+            return
+        self._notify(f"Saved the strings in use for {rule.display_name} to {target}.")
+
+    def _on_copy_diagnostics(self, _event: wx.CommandEvent) -> None:
+        """Copy a diagnostics report of every tray icon and how it was classified to the clipboard."""
+        self.monitor.poll()
+        report = build_diagnostics_report(
+            self.monitor,
+            version=__version__,
+            platform_name=self.monitor.backend.platform_name,
+            problems=self.string_problems,
+        )
+        if self._copy_to_clipboard(report):
+            self._notify("Diagnostics copied to the clipboard. Check it for account or file names before sharing.")
+        else:
+            self._notify("Could not access the clipboard.")
 
     def _build_speech_audio_tab(self, parent: wx.Notebook) -> wx.Panel:
         panel = wx.Panel(parent)
