@@ -78,3 +78,36 @@ def test_every_built_in_app_has_a_file() -> None:
     shipped = {layer.id for sid in (r.id for r in default_source_rules()) for layer in PROFILES.layers_for(sid)}
     for rule in default_source_rules():
         assert rule.id in shipped
+
+
+@pytest.mark.parametrize(
+    ("tooltip", "expected_source"),
+    [
+        ("MEGA 5.1.0 - Up to date", "megasync"),
+        ("Last sync was successful.", "nextcloud"),
+        ("Sync is running.", "nextcloud"),
+        ("Idling", "syncthing"),
+        ("Home PC: Synchronizing", "syncthing"),
+        ("Dropbox 283.4.6250 - Up to date", "dropbox"),
+    ],
+)
+def test_tooltips_without_the_app_name_still_find_their_source(tooltip: str, expected_source: str) -> None:
+    from speak_sync.config import default_source_rules
+    from speak_sync.core.monitor import match_icons_to_rules
+    from speak_sync.models import TrayIconItem
+
+    icon = TrayIconItem(raw_tooltip=tooltip, cleaned_tooltip=tooltip)
+    pairs, _ = match_icons_to_rules([icon], default_source_rules(), profiles=PROFILES)
+    assert [rule.id for rule, _ in pairs] == [expected_source]
+
+
+@pytest.mark.parametrize("tooltip", ["Omega 5.1 Tool", "Discord", "Steam", "Volume: 50%"])
+def test_unrelated_tooltips_are_not_claimed_by_any_source(tooltip: str) -> None:
+    from speak_sync.config import default_source_rules
+    from speak_sync.core.monitor import match_icons_to_rules
+    from speak_sync.models import TrayIconItem
+
+    icon = TrayIconItem(raw_tooltip=tooltip, cleaned_tooltip=tooltip)
+    pairs, unmatched = match_icons_to_rules([icon], default_source_rules(), profiles=PROFILES)
+    assert pairs == []
+    assert unmatched == [icon]
