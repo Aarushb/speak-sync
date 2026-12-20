@@ -47,11 +47,11 @@ def test_manage_sources_dialog_population_and_apply(wx_app: wx.App) -> None:
         assert dlg.sources_list.GetItemCount() >= 2
         assert dlg.sources_list.GetItemText(0, 0) == "Slot 1"
         assert dlg.sources_list.GetItemText(0, 1) == "Dropbox"
-        assert "Visible Tray" in dlg.sources_list.GetItemText(0, 4)
+        assert "Visible Tray" in dlg.sources_list.GetItemText(0, 3)
 
         assert dlg.sources_list.GetItemText(1, 0) == "Slot 2"
         assert dlg.sources_list.GetItemText(1, 1) == "Google Drive"
-        assert "Hidden Tray" in dlg.sources_list.GetItemText(1, 4)
+        assert "Hidden Tray" in dlg.sources_list.GetItemText(1, 3)
 
         # Activity log should have recorded the two initial appearances
         assert dlg.activity_list.GetItemCount() == 2
@@ -63,9 +63,12 @@ def test_manage_sources_dialog_population_and_apply(wx_app: wx.App) -> None:
         dlg._on_move_source(-1)
         assert dlg.working_config.sources[0].id == "google_drive"
 
-        # Toggle enabled on index 0
-        dlg._on_toggle_source(wx.CommandEvent())
+        # Unchecking the first row's check box disables that source
+        assert dlg.sources_list.IsItemChecked(0)
+        dlg.sources_list.CheckItem(0, False)
+        wx.SafeYield()
         assert dlg.working_config.sources[0].enabled is False
+        assert not dlg.sources_list.IsItemChecked(0)
 
         # Default modifier checkboxes should have Alt and Shift checked
         assert dlg.chk_mod_alt.GetValue() is True
@@ -181,3 +184,21 @@ def test_edit_and_learn_buttons_open_their_dialogs_for_the_selected_source(
     finally:
         dlg.Destroy()
     assert opened == [("edit", "dropbox"), ("learn", "dropbox")]
+
+
+def test_source_check_boxes_follow_the_enabled_state_and_survive_a_refresh(wx_app: wx.App, tmp_path) -> None:
+    dlg, _messages = _dialog_with_dropbox(tmp_path)
+    try:
+        dlg.working_config.sources[1].enabled = False
+        dlg.refresh_sources_list()
+        assert [dlg.sources_list.IsItemChecked(i) for i in range(2)] == [True, False]
+
+        dlg.sources_list.CheckItem(1, True)
+        wx.SafeYield()
+        assert dlg.working_config.sources[1].enabled is True
+
+        # Redrawing the list must not flip any source by accident
+        dlg.refresh_sources_list()
+        assert [r.enabled for r in dlg.working_config.sources[:2]] == [True, True]
+    finally:
+        dlg.Destroy()

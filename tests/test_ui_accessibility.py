@@ -168,7 +168,6 @@ def test_manage_sources_dialog_live_uia_tree_all_tabs(wx_app: wx.App) -> None:
                 (UIA_BUTTON, "Add from System Tray..."),
                 (UIA_BUTTON, "Add Custom Keyword..."),
                 (UIA_BUTTON, "Edit Source..."),
-                (UIA_BUTTON, "Toggle Enabled"),
                 (UIA_BUTTON, "Move Up"),
                 (UIA_BUTTON, "Move Down"),
                 (UIA_BUTTON, "Remove Source"),
