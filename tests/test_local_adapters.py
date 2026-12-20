@@ -26,7 +26,9 @@ largest_local_change_id: 241411
 fetching_changes: false
 unique_user_requested_op_count: 0
 """
-    assert parse_drivefs_log_tail(idle_log) == "Google Drive - Everything is up to date"
+    # Real DriveFS logs show zero counts even while files transfer, so an all zero
+    # block is not evidence that Drive is finished and must not be reported as such.
+    assert parse_drivefs_log_tail(idle_log) is None
 
     syncing_log = """
 2026-10-10T07:44:59.025ZI [41056:core] sync_engine.cc:2636:operator() Sync engine activity state:
@@ -63,3 +65,14 @@ def test_parse_onedrive_diagnostics_and_enrich_bare_tooltip(tmp_path: Path) -> N
         enrich_bare_cloud_tooltip("Microsoft OneDrive", onedrive_log_path=od_log)
         == "OneDrive - Syncing 4 files"
     )
+
+
+def test_idle_looking_drivefs_log_leaves_the_bare_tooltip_unchanged(tmp_path: Path) -> None:
+    log = tmp_path / "drive_fs.txt"
+    log.write_text(
+        "2026-10-10T07:44:59.025ZI [1:core] sync_engine.cc:2636:operator() Sync engine activity state:\n"
+        "operation_queue_size: 0\nall_downloads: 0\nchange_ids_up_to_date: true\n"
+        "largest_local_change_id: 241411\nfetching_changes: false\n",
+        encoding="utf-8",
+    )
+    assert enrich_bare_cloud_tooltip("Google Drive", drivefs_log_path=log) == "Google Drive"
