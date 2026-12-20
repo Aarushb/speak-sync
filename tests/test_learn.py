@@ -117,3 +117,27 @@ def test_blank_samples_are_ignored_and_feeding_after_the_end_does_nothing() -> N
     before = [p.phrase for p in session.proposals()]
     feed(session, "Demo - Something else", 5)
     assert [p.phrase for p in session.proposals()] == before
+
+
+def test_read_source_tooltip_returns_the_apps_raw_text_with_line_breaks() -> None:
+    from speak_sync.backends.base import StaticTrayBackend
+    from speak_sync.config import AppConfig
+    from speak_sync.core.learn import read_source_tooltip
+    from speak_sync.models import TrayIconItem
+
+    backend = StaticTrayBackend(
+        [TrayIconItem("WhatsApp", "WhatsApp"), TrayIconItem(IDLE, "Dropbox 283.4.6250 - Up to date")]
+    )
+    rule = AppConfig().get_source("dropbox")
+    assert rule is not None
+    assert read_source_tooltip(backend, rule, load_default_profiles()[0]) == IDLE.strip()
+
+
+def test_read_source_tooltip_is_none_when_the_app_is_not_running() -> None:
+    from speak_sync.backends.base import StaticTrayBackend
+    from speak_sync.config import AppConfig
+    from speak_sync.core.learn import read_source_tooltip
+
+    rule = AppConfig().get_source("dropbox")
+    assert rule is not None
+    assert read_source_tooltip(StaticTrayBackend([]), rule, load_default_profiles()[0]) is None
